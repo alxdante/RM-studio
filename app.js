@@ -233,17 +233,21 @@ function updateDocumentTitle() {
 let timerFontObserver = null;
 function fitTimerFonts() {
   $$('.lane-timer-row').forEach((row) => {
-    if (row.dataset.paneRatio) return;
     const timerBlock = row.querySelector('.lane-timer-block');
     const penaltyPanel = row.querySelector('.penalty-panel');
-    const timerWidth = timerBlock?.getBoundingClientRect().width || 0;
-    const penaltyWidth = penaltyPanel?.getBoundingClientRect().width || 0;
-    const totalWidth = timerWidth + penaltyWidth;
-    if (totalWidth > 0) {
-      row.style.setProperty('--timer-pane-main', `${timerWidth / totalWidth}fr`);
-      row.style.setProperty('--timer-pane-penalty', `${penaltyWidth / totalWidth}fr`);
-      row.dataset.paneRatio = 'true';
+    if (!timerBlock || !penaltyPanel) return;
+    if (!row.dataset.paneRatio) {
+      const timerWidth = timerBlock.getBoundingClientRect().width;
+      const penaltyWidth = penaltyPanel.getBoundingClientRect().width;
+      const totalWidth = timerWidth + penaltyWidth;
+      if (totalWidth > 0) row.dataset.paneRatio = String(penaltyWidth / totalWidth);
     }
+    const penaltyShare = Number(row.dataset.paneRatio);
+    const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0;
+    const availableWidth = Math.max(0, row.clientWidth - gap);
+    const penaltyWidth = availableWidth * (Number.isFinite(penaltyShare) ? penaltyShare : 0.25);
+    row.style.setProperty('--timer-pane-main-width', `${Math.max(0, availableWidth - penaltyWidth)}px`);
+    row.style.setProperty('--timer-pane-penalty-width', `${Math.max(0, penaltyWidth)}px`);
   });
   $$('.lane-time').forEach((element) => {
     const block = element.closest('.lane-timer-block');

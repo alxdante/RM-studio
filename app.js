@@ -588,11 +588,13 @@ function waitingListHtml(lane, index) {
   const attempt = categoryState(lane.categoryId).attempt;
   return athletes.length ? athletes.map((athlete, position) => { const completedAttempt = hasRecordedResult(lane.categoryId, athlete.id, attempt); const currentAthlete = lane.athleteId === athlete.id; return `<div class="queue-result-row ${completedAttempt ? 'attempt-complete ' : ''}${currentAthlete ? 'lane-current-athlete' : ''}"><span class="queue-result-number">${athletes.length - position}</span><span>${escapeHtml(athlete.name)}</span><span>${escapeHtml(formatBirthDate(athlete.birthDate))}</span><span>${escapeHtml(athlete.region || athlete.city || '—')}</span><span class="queue-result-value">${resultCell(lane.categoryId, athlete.id, 1)}</span><span class="queue-result-value">${resultCell(lane.categoryId, athlete.id, 2)}</span><strong class="queue-result-value">${formatBestTime(bestTime(lane.categoryId, athlete.id))}</strong></div>`; }).join('') : '<div class="queue-result-empty">Нет спортсменов в списке</div>';
 }
-const QUEUE_WIDTHS_KEY = 'rm-studio-queue-column-widths-v5';
-const queueResizeLimits = { athlete: [0, 280], region: [0, 220] };
+const QUEUE_WIDTHS_KEY = 'rm-studio-queue-column-widths-v6';
+const queueResizeLimits = { athlete: [160, 260], region: [0, 220] };
 let activeQueueResize = null;
+let queueDobObserver = null;
 function queueColumnWidths() { try { const saved = JSON.parse(localStorage.getItem(QUEUE_WIDTHS_KEY) || '{}'); return Object.fromEntries(['athlete', 'region'].filter((column) => Number.isFinite(saved[column])).map((column) => [column, saved[column]])); } catch { return {}; } }
-function applyQueueColumnWidths() { const widths = queueColumnWidths(); $$('.lane-waiting').forEach((waiting) => Object.entries(widths).forEach(([column, width]) => { if (Number.isFinite(width)) waiting.style.setProperty(`--queue-${column}-width`, `${width}px`); })); }
+function syncQueueDobVisibility() { $$('.lane-waiting').forEach((waiting) => { const header = waiting.querySelector('.queue-result-header'); const columns = header ? getComputedStyle(header).gridTemplateColumns.split(/\s+/) : []; const dobWidth = Number.parseFloat(columns[2]); waiting.classList.toggle('queue-hide-dob', Number.isFinite(dobWidth) && dobWidth < 60); }); }
+function applyQueueColumnWidths() { const widths = queueColumnWidths(); $$('.lane-waiting').forEach((waiting) => Object.entries(widths).forEach(([column, width]) => { if (Number.isFinite(width)) waiting.style.setProperty(`--queue-${column}-width`, `${width}px`); })); syncQueueDobVisibility(); if (!queueDobObserver && window.ResizeObserver) queueDobObserver = new ResizeObserver(syncQueueDobVisibility); if (queueDobObserver) $$('.lane-waiting').forEach((waiting) => queueDobObserver.observe(waiting)); }
 function updateQueueResizeLabels() { const widths = queueColumnWidths(); $$('.queue-resize-handle').forEach((handle) => { const column = handle.dataset.queueResize; if (!Number.isFinite(widths[column])) return; handle.title = `${column.toUpperCase()}: ${Math.round(widths[column])} px`; }); }
 function finishQueueResize() {
   if (!activeQueueResize) return;

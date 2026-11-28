@@ -232,6 +232,19 @@ function updateDocumentTitle() {
 }
 let timerFontObserver = null;
 function fitTimerFonts() {
+  $$('.lane-timer-row').forEach((row) => {
+    if (row.dataset.paneRatio) return;
+    const timerBlock = row.querySelector('.lane-timer-block');
+    const penaltyPanel = row.querySelector('.penalty-panel');
+    const timerWidth = timerBlock?.getBoundingClientRect().width || 0;
+    const penaltyWidth = penaltyPanel?.getBoundingClientRect().width || 0;
+    const totalWidth = timerWidth + penaltyWidth;
+    if (totalWidth > 0) {
+      row.style.setProperty('--timer-pane-main', `${timerWidth / totalWidth}fr`);
+      row.style.setProperty('--timer-pane-penalty', `${penaltyWidth / totalWidth}fr`);
+      row.dataset.paneRatio = 'true';
+    }
+  });
   $$('.lane-time').forEach((element) => {
     const block = element.closest('.lane-timer-block');
     if (!block) return;

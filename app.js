@@ -589,7 +589,7 @@ function waitingListHtml(lane, index) {
   return athletes.length ? athletes.map((athlete, position) => { const completedAttempt = hasRecordedResult(lane.categoryId, athlete.id, attempt); const currentAthlete = lane.athleteId === athlete.id; return `<div class="queue-result-row ${completedAttempt ? 'attempt-complete ' : ''}${currentAthlete ? 'lane-current-athlete' : ''}"><span class="queue-result-number">${athletes.length - position}</span><span>${escapeHtml(athlete.name)}</span><span>${escapeHtml(formatBirthDate(athlete.birthDate))}</span><span>${escapeHtml(athlete.region || athlete.city || '—')}</span><span class="queue-result-value">${resultCell(lane.categoryId, athlete.id, 1)}</span><span class="queue-result-value">${resultCell(lane.categoryId, athlete.id, 2)}</span><strong class="queue-result-value">${formatBestTime(bestTime(lane.categoryId, athlete.id))}</strong></div>`; }).join('') : '<div class="queue-result-empty">Нет спортсменов в списке</div>';
 }
 const QUEUE_WIDTHS_KEY = 'rm-studio-queue-column-widths-v6';
-const queueResizeLimits = { athlete: [160, 260], region: [0, 220] };
+const queueResizeLimits = { athlete: [160, 260], region: [60, 220] };
 let activeQueueResize = null;
 let queueDobObserver = null;
 function queueColumnWidths() { try { const saved = JSON.parse(localStorage.getItem(QUEUE_WIDTHS_KEY) || '{}'); return Object.fromEntries(['athlete', 'region'].filter((column) => Number.isFinite(saved[column])).map((column) => [column, saved[column]])); } catch { return {}; } }

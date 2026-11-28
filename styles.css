@@ -158,7 +158,6 @@ button, input, select { font: inherit; } button { cursor: pointer; } button:disa
 .waiting-empty { grid-column: 1 / -1; color: var(--muted); padding: 9px 0 2px; font: 9px "DM Mono", monospace; }
 @media (max-width: 760px) {
   .lane-grid { grid-template-columns: 1fr; }
-  .lane-time { font-size: 51px; }
 }
 @media (max-width: 520px) {
   .lane-control-row { grid-template-columns: 1fr; }
@@ -192,10 +191,10 @@ button, input, select { font: inherit; } button { cursor: pointer; } button:disa
 .fs-button.active:hover { background: #ff8068; color: #321512; }
 .penalty-panel em { color: #ffb39e; font: 8px "DM Mono", monospace; font-style: normal; }
 .lane-control-row { display: block; }
-@media (max-width: 520px) { .lane-timer-row { grid-template-columns: minmax(0, 1fr) 110px; } .penalty-panel input { width: 58px; } }
+@media (max-width: 520px) { .penalty-panel input { width: 58px; } }
 
 .next-athlete-trigger { width: 100%; min-height: 41px; margin: 0 0 10px; padding: 7px 11px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; border: 1px solid rgba(183,245,141,.32); background: rgba(183,245,141,.09); color: var(--paper); text-align: left; transition: .18s ease; }
-.lane-next-row { display: grid; grid-template-columns: 30px minmax(190px, 220px) minmax(0, 1fr) 132px 132px; gap: 6px; align-items: center; margin: 0 0 10px; }
+.lane-next-row { display: grid; grid-template-columns: 30px minmax(0, 220px) minmax(0, 1fr) 132px 132px; gap: 6px; align-items: center; margin: 0 0 10px; }
 .lane-next-row .next-athlete-trigger { min-width: 0; min-height: 35px; margin: 0; padding: 5px 8px; gap: 6px; border: 1px solid rgba(183,245,141,.25); background: rgba(183,245,141,.08); color: var(--mint); }
 .lane-next-row .next-athlete-trigger:hover:not(:disabled) { background: rgba(183,245,141,.18); border-color: var(--mint); transform: none; }
 .lane-next-row .next-athlete-trigger span { display: none; }

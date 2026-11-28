@@ -235,7 +235,7 @@ function fitTimerFonts() {
     const block = element.closest('.lane-timer-block');
     if (!block) return;
     const available = Math.max(1, block.clientWidth - 24);
-    const baseFontSize = isDisplayMode ? 160 : 92;
+    const baseFontSize = isDisplayMode ? 160 : Number.parseFloat(getComputedStyle(element).fontSize) || 92;
     element.style.fontSize = `${baseFontSize}px`;
     const renderedWidth = element.getBoundingClientRect().width;
     if (renderedWidth > available) element.style.fontSize = `${Math.max(24, baseFontSize * available / renderedWidth)}px`;

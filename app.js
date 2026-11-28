@@ -654,8 +654,6 @@ function wireQueueResizers() {
       widths[right] = rightWidth;
     } else if (left === 'region') {
       widths.region = leftWidth;
-    } else {
-      delete widths[left];
     }
     localStorage.setItem(QUEUE_WIDTHS_KEY, JSON.stringify(widths));
     applyQueueColumnWidths();

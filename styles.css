@@ -374,7 +374,7 @@ button, input, select { font: inherit; } button { cursor: pointer; } button:disa
 .queue-result-row span:nth-of-type(2), .queue-result-row span:nth-of-type(3), .queue-result-row span:nth-of-type(4), .queue-result-header span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .queue-result-row span, .queue-result-row strong { min-width: 0; }
 .queue-hide-dob .queue-result-header,
-.queue-hide-dob .queue-result-row { grid-template-columns: minmax(22px, 28px) minmax(160px, var(--queue-athlete-width, 260px)) 0 minmax(0, var(--queue-region-width, 94px)) minmax(60px, 64px) minmax(60px, 64px) minmax(64px, 70px); }
+.queue-hide-dob .queue-result-row { grid-template-columns: minmax(22px, 28px) minmax(160px, var(--queue-athlete-width, 260px)) minmax(0, 1fr) minmax(0, var(--queue-region-width, 94px)) minmax(60px, 64px) minmax(60px, 64px) minmax(64px, 70px); }
 .queue-hide-dob .queue-result-header span:nth-child(3),
 .queue-hide-dob .queue-result-row span:nth-of-type(3) { display: none !important; }
 .queue-result-header span:nth-child(4), .queue-result-row span:nth-of-type(4) { grid-column: 4; }

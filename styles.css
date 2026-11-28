@@ -276,6 +276,12 @@ button, input, select { font: inherit; } button { cursor: pointer; } button:disa
 .add-group-card .age-editor-category small { margin-top: 5px; }
 
 .ble-action-wrap { position: relative; display: inline-flex; }
+.settings-action-wrap { position: relative; display: inline-flex; }
+.settings-menu { position: absolute; z-index: 45; top: calc(100% + 6px); right: 0; display: grid; gap: 8px; width: 230px; padding: 12px; border: 1px solid rgba(183,245,141,.35); border-radius: 14px; background: rgba(31,37,39,.98); box-shadow: 0 18px 45px rgba(0,0,0,.38); color: #edf7ee; }
+.settings-menu.hidden { display: none; }
+.settings-menu-title { color: #9eada7; font: 700 10px "DM Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
+.settings-menu-item { width: 100%; min-height: 38px; box-sizing: border-box; padding: 8px 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; background: rgba(255,255,255,.08); color: #edf7ee; font: 700 12px "DM Mono", monospace; cursor: pointer; text-align: left; }
+.settings-menu-item:hover, .settings-menu-item:active { background: var(--mint); color: #102529; }
 .ble-device-menu { position: absolute; z-index: 45; top: calc(100% + 6px); right: 0; display: grid; gap: 8px; width: 246px; padding: 12px; border: 1px solid rgba(183,245,141,.35); border-radius: 14px; background: rgba(13,34,36,.98); box-shadow: 0 18px 45px rgba(0,0,0,.38); color: var(--mint); }
 .ble-device-menu.hidden { display: none; }
 .ble-menu-title { color: var(--muted); font: 700 10px "DM Mono", monospace; letter-spacing: .12em; text-transform: uppercase; }
@@ -499,10 +505,10 @@ body { background: #eef0ea; }
 #finalsGroupPanel { z-index: 80; }
 
 /* Theme switcher and dark mode. */
-.btn-theme { width: 35px; min-width: 35px; height: 35px; min-height: 35px; padding: 0; border: 1px solid var(--line); background: transparent; color: var(--ink); font: 9px "DM Mono", monospace; letter-spacing: .08em; }
-.btn-theme:hover:not(:disabled) { border-color: var(--line); background: var(--paper-2); }
+.btn-settings { width: 35px; min-width: 35px; height: 35px; min-height: 35px; padding: 0; border: 1px solid var(--line); background: transparent; color: var(--ink); font: 20px/1 sans-serif; }
+.btn-settings:hover:not(:disabled) { border-color: var(--line); background: var(--paper-2); }
 .top-future-functions:focus, .top-future-functions:focus-visible,
-.btn-theme:focus, .btn-theme:focus-visible { border-color: var(--line); background: transparent; outline: none; box-shadow: none; }
+.btn-settings:focus, .btn-settings:focus-visible { border-color: var(--line); background: transparent; outline: none; box-shadow: none; }
 
 :root[data-theme="dark"] {
   --ink: #e4f0e8;
@@ -546,7 +552,7 @@ body { background: #eef0ea; }
 :root[data-theme="dark"] .category-progress i,
 :root[data-theme="dark"] .group-stat i { background: #334846; }
 :root[data-theme="dark"] .lane-tab:hover:not(:disabled):not(.active) { color: var(--ink); }
-:root[data-theme="dark"] .top-actions .btn-theme { color: var(--ink); }
+:root[data-theme="dark"] .top-actions .btn-settings { color: var(--ink); }
 
 /* Experimental viewport layout: keep the page fixed and scroll only the lower race areas. */
 html, body { height: 100%; }
@@ -1372,7 +1378,7 @@ body.display-mode .display-penalty strong { width: 10vw; height: 10vw; max-width
   .btn:hover:not(:disabled) { transform: none; }
   .run-start:hover:not(:disabled) { background: #b7f58d; }
   .run-reset:hover:not(:disabled) { background: #ff8068; }
-  .btn-theme:hover:not(:disabled), .top-future-functions:hover:not(:disabled) { border-color: var(--line); background: transparent; }
+  .btn-settings:hover:not(:disabled), .top-future-functions:hover:not(:disabled) { border-color: var(--line); background: transparent; }
   .finals-group-strip { touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; }
   .finals-group-tiles .lane-tab:hover:not(:disabled):not(.active) { border-color: rgba(183,245,141,.2); color: #b9cbc2; background: rgba(255,255,255,.06); transform: none; }
   .lane-group-picker .lane-tab:hover:not(:disabled):not(.active) { border-color: rgba(183,245,141,.2); color: #b9cbc2; background: rgba(255,255,255,.06); transform: none; }

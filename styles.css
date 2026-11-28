@@ -130,7 +130,7 @@ button, input, select { font: inherit; } button { cursor: pointer; } button:disa
 .match-athlete input:focus { border-color: var(--orange); outline: none; }
 .lane-card-wrap { min-width: 0; }
 .lane-card { min-height: 312px; padding: 16px 17px 14px; }
-.lane-timer-block { position: relative; height: 132px; min-height: 132px; box-sizing: border-box; margin: 16px 0 12px; padding: 11px 13px 9px; background: rgba(0,0,0,.16); border: 1px solid rgba(183,245,141,.12); border-radius: 2px; display: grid; align-content: center; }
+.lane-timer-block { position: relative; height: 132px; min-height: 132px; box-sizing: border-box; margin: 16px 0 12px; padding: 11px 13px 9px; background: rgba(0,0,0,.16); border: 1px solid rgba(183,245,141,.12); border-radius: 4px; display: grid; align-content: center; }
 .lane-timer-block.timer-disabled { border-color: #c8ccd0; }
 .lane-timer-block.timer-error { border-color: #ff4d4d; background: #230000; box-shadow: inset 0 0 0 1px rgba(255,77,77,.22), 0 0 10px rgba(255,77,77,.18); }
 .lane-timer-block.timer-ready { border-color: #58d68d; box-shadow: inset 0 0 0 1px rgba(88,214,141,.16), 0 0 10px rgba(88,214,141,.12); }
@@ -172,7 +172,7 @@ button, input, select { font: inherit; } button { cursor: pointer; } button:disa
 .lane-timer-block { justify-items: center; text-align: center; }
 .penalty-panel { padding: 0; background: transparent; border: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; }
 .penalty-panel span { color: #ffb39e; font: 8px "DM Mono", monospace; letter-spacing: .1em; }
-.penalty-panel input { width: 100%; height: 132px; min-height: 132px; box-sizing: border-box; margin: 0; border: 1px solid rgba(255,179,158,.5); background: rgba(0,0,0,.12); color: #ffb39e; padding: 4px 3px; outline: none; font: italic 700 76px/.9 "DSEG7", "DM Mono", monospace; letter-spacing: .01em; text-align: center; appearance: textfield; caret-color: transparent; }
+.penalty-panel input { width: 100%; height: 132px; min-height: 132px; box-sizing: border-box; margin: 0; border: 1px solid rgba(255,179,158,.5); border-radius: 4px; background: rgba(0,0,0,.12); color: #ffb39e; padding: 4px 3px; outline: none; font: italic 700 76px/.9 "DSEG7", "DM Mono", monospace; letter-spacing: .01em; text-align: center; appearance: textfield; caret-color: transparent; }
 .penalty-panel input::-webkit-inner-spin-button, .penalty-panel input::-webkit-outer-spin-button { margin: 0; appearance: none; }
 .penalty-quick-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
 .penalty-quick-row button, .penalty-dq { height: 24px; border: 1px solid rgba(255,179,158,.5); background: rgba(255,116,69,.16); color: #ffb39e; padding: 0; font: 600 12px "Space Grotesk", sans-serif; }

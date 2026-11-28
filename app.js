@@ -240,14 +240,12 @@ function fitTimerFonts() {
       const timerWidth = timerBlock.getBoundingClientRect().width;
       const penaltyWidth = penaltyPanel.getBoundingClientRect().width;
       const totalWidth = timerWidth + penaltyWidth;
-      if (totalWidth > 0) row.dataset.paneRatio = String(penaltyWidth / totalWidth);
+      if (totalWidth > 0 && penaltyWidth > 0) {
+        row.dataset.paneRatio = String(timerWidth / penaltyWidth);
+        row.style.setProperty('--timer-pane-main-fr', `${timerWidth / penaltyWidth}fr`);
+        row.style.setProperty('--timer-pane-penalty-fr', '1fr');
+      }
     }
-    const penaltyShare = Number(row.dataset.paneRatio);
-    const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0;
-    const availableWidth = Math.max(0, row.clientWidth - gap);
-    const penaltyWidth = availableWidth * (Number.isFinite(penaltyShare) ? penaltyShare : 0.25);
-    row.style.setProperty('--timer-pane-main-width', `${Math.max(0, availableWidth - penaltyWidth)}px`);
-    row.style.setProperty('--timer-pane-penalty-width', `${Math.max(0, penaltyWidth)}px`);
   });
   $$('.lane-time').forEach((element) => {
     const block = element.closest('.lane-timer-block');

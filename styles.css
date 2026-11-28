@@ -372,6 +372,7 @@ button, input, select { font: inherit; } button { cursor: pointer; } button:disa
 .queue-result-row.attempt-complete strong { color: #b7c8bf; }
 .queue-result-number { color: var(--orange); font: 13px "DM Mono", monospace; }
 .queue-result-row span:nth-of-type(2), .queue-result-row span:nth-of-type(3), .queue-result-row span:nth-of-type(4), .queue-result-header span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-result-row span, .queue-result-row strong { min-width: 0; }
 .queue-result-row span:nth-of-type(n+3), .queue-result-row strong { color: var(--muted); font: 12px "DM Mono", monospace; }
 .queue-result-row strong { color: var(--ink); font-weight: 500; }
 .queue-result-empty { background: rgba(234,236,228,.35); }

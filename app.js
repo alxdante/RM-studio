@@ -590,11 +590,9 @@ function waitingListHtml(lane, index) {
 }
 const QUEUE_WIDTHS_KEY = 'rm-studio-queue-column-widths-v5';
 const queueResizeLimits = { athlete: [0, 280], region: [0, 220] };
-const queueResizePairs = { athlete: ['athlete', null], region: ['region', null] };
 let activeQueueResize = null;
-function queueColumnWidths() { try { const saved = JSON.parse(localStorage.getItem(QUEUE_WIDTHS_KEY) || '{}'); return Object.fromEntries(['athlete', 'dob', 'region'].filter((column) => Number.isFinite(saved[column])).map((column) => [column, saved[column]])); } catch { return {}; } }
-function syncQueueColumnVisibility() {}
-function applyQueueColumnWidths() { const widths = queueColumnWidths(); $$('.lane-waiting').forEach((waiting) => Object.entries(widths).forEach(([column, width]) => { if (Number.isFinite(width)) waiting.style.setProperty(`--queue-${column}-width`, `${width}px`); })); syncQueueColumnVisibility(); }
+function queueColumnWidths() { try { const saved = JSON.parse(localStorage.getItem(QUEUE_WIDTHS_KEY) || '{}'); return Object.fromEntries(['athlete', 'region'].filter((column) => Number.isFinite(saved[column])).map((column) => [column, saved[column]])); } catch { return {}; } }
+function applyQueueColumnWidths() { const widths = queueColumnWidths(); $$('.lane-waiting').forEach((waiting) => Object.entries(widths).forEach(([column, width]) => { if (Number.isFinite(width)) waiting.style.setProperty(`--queue-${column}-width`, `${width}px`); })); }
 function updateQueueResizeLabels() { const widths = queueColumnWidths(); $$('.queue-resize-handle').forEach((handle) => { const column = handle.dataset.queueResize; if (!Number.isFinite(widths[column])) return; handle.title = `${column.toUpperCase()}: ${Math.round(widths[column])} px`; }); }
 function finishQueueResize() {
   if (!activeQueueResize) return;
@@ -616,17 +614,15 @@ function wireQueueResizers() {
     const header = handle.closest('.queue-result-header');
     const waiting = handle.closest('.lane-waiting');
     const column = handle.dataset.queueResize;
-    const pair = queueResizePairs[column];
     const handleIndex = Number(handle.dataset.queueColumnIndex);
     const cell = header?.children[handleIndex];
     const targetCell = column === 'region' ? header?.children[3] : cell;
-    if (!header || !waiting || !targetCell || !pair) return;
+    if (!header || !waiting || !targetCell || !queueResizeLimits[column]) return;
     event.preventDefault();
     activeQueueResize = {
-      pair,
+      column,
       startX: event.clientX,
       startLeftWidth: targetCell.getBoundingClientRect().width,
-      startRightWidth: 0,
       boundaryMode: column === 'region' ? 'region-start' : 'column-end',
       waiting,
       handle
@@ -635,26 +631,15 @@ function wireQueueResizers() {
   });
   document.addEventListener('pointermove', (event) => {
     if (!activeQueueResize) return;
-    const [left, right] = activeQueueResize.pair;
-    const [leftMin, leftMax] = queueResizeLimits[left];
+    const column = activeQueueResize.column;
+    const [leftMin, leftMax] = queueResizeLimits[column];
     const delta = event.clientX - activeQueueResize.startX;
     let leftWidth = activeQueueResize.boundaryMode === 'region-start'
       ? activeQueueResize.startLeftWidth - delta
       : activeQueueResize.startLeftWidth + delta;
     leftWidth = Math.max(leftMin, Math.min(leftMax, leftWidth));
     const widths = queueColumnWidths();
-    widths[left] = leftWidth;
-    if (right) {
-      const [rightMin, rightMax] = queueResizeLimits[right];
-      const total = activeQueueResize.startLeftWidth + activeQueueResize.startRightWidth;
-      let rightWidth = total - leftWidth;
-      if (rightWidth < rightMin) { rightWidth = rightMin; leftWidth = total - rightWidth; }
-      if (rightWidth > rightMax) { rightWidth = rightMax; leftWidth = total - rightWidth; }
-      widths[left] = leftWidth;
-      widths[right] = rightWidth;
-    } else if (left === 'region') {
-      widths.region = leftWidth;
-    }
+    widths[column] = leftWidth;
     localStorage.setItem(QUEUE_WIDTHS_KEY, JSON.stringify(widths));
     applyQueueColumnWidths();
     updateQueueResizeLabels();

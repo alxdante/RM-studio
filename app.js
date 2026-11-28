@@ -232,21 +232,6 @@ function updateDocumentTitle() {
 }
 let timerFontObserver = null;
 function fitTimerFonts() {
-  $$('.lane-timer-row').forEach((row) => {
-    const timerBlock = row.querySelector('.lane-timer-block');
-    const penaltyPanel = row.querySelector('.penalty-panel');
-    if (!timerBlock || !penaltyPanel) return;
-    if (!row.dataset.paneRatio) {
-      const timerWidth = timerBlock.getBoundingClientRect().width;
-      const penaltyWidth = penaltyPanel.getBoundingClientRect().width;
-      const totalWidth = timerWidth + penaltyWidth;
-      if (totalWidth > 0 && penaltyWidth > 0) {
-        row.dataset.paneRatio = String(timerWidth / penaltyWidth);
-        row.style.setProperty('--timer-pane-main-fr', `${timerWidth / penaltyWidth}fr`);
-        row.style.setProperty('--timer-pane-penalty-fr', '1fr');
-      }
-    }
-  });
   $$('.lane-time').forEach((element) => {
     const block = element.closest('.lane-timer-block');
     if (!block) return;

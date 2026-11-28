@@ -481,10 +481,6 @@ body { background: #eef0ea; }
 .lane-card { min-height: 290px; padding-top: 7px; padding-bottom: 8px; }
 .lane-grid.finals-mode .lane-card { min-height: 290px; padding-bottom: 6px; }
 
-@media (max-width: 620px) {
-  .lane-next-row { grid-template-columns: 28px 150px minmax(0, 1fr) 110px 110px; gap: 4px; }
-}
-
 .match-athlete { display: grid; align-items: center; }
 .match-race-value { text-align: center; color: var(--muted); font: 12px "DM Mono", monospace; }
 .match-place { color: var(--orange); font: 11px "DM Mono", monospace; text-align: center; min-width: 0; font-weight: 700; }

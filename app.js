@@ -958,15 +958,19 @@ function advanceFromCompletedFinalStage() {
   const races = match ? ensureMatchRaces(match) : [];
   const selectedRaceIndex = Number(category.selectedRaceIndex);
   const selectedRace = Number.isInteger(selectedRaceIndex) ? races[selectedRaceIndex] : null;
-  if (!match?.winnerId || !selectedRace || !finalRaceComplete(selectedRace)) return false;
+  if (!match || !selectedRace || !finalRaceComplete(selectedRace)) return false;
   const nextRaceIndex = selectedRaceIndex + 1;
-  if (races[nextRaceIndex]) selectFinalRaceForTiming(state.selectedFinalCategory, match.id, nextRaceIndex);
-  return true;
+  if (races[nextRaceIndex]) {
+    selectFinalRaceForTiming(state.selectedFinalCategory, match.id, nextRaceIndex);
+    return 'advanced';
+  }
+  return match.winnerId ? 'completed' : false;
 }
 
 function startAllLanes() {
   if (currentModeDisabled()) return showToast(`${modeDisabledLabel()} = true`);
-  if (advanceFromCompletedFinalStage()) return showToast('Выберите сначала следующий этап');
+  const finalRunAdvance = advanceFromCompletedFinalStage();
+  if (finalRunAdvance === 'completed') return showToast('Выберите сначала следующий этап');
   if (bleState.voiceMode) {
     sendBleCommand('start');
     return;

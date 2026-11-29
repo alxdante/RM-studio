@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rm-studio-shell-v4';
+const CACHE_NAME = 'rm-studio-shell-v5';
 const CORE_FILES = [
   './',
   './index.html',

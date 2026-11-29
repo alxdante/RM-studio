@@ -1728,9 +1728,9 @@ function renderBracket() { const categoryId = state.selectedFinalCategory; syncB
 function finalLaneAthletes(match, raceIndex) { return raceIndex % 2 === 1 ? [match.athlete2, match.athlete1] : [match.athlete1, match.athlete2]; }
 function selectFinalRaceForTiming(categoryId, matchId, raceIndex) {
   const category = categoryState(categoryId);
-  if (state.phase === 'finals' && voiceStartPending) return showToast('Нельзя выбрать RUN: выполняются голосовые команды');
-  if (state.phase === 'finals' && finalStageSelectionLocked() && categoryId !== state.selectedFinalCategory) return showToast('Нельзя переключить этап: таймер или голосовые команды активны');
-  if (state.phase === 'finals' && state.lanes.some((lane) => lane.running || lane.pendingFinalResult)) return showToast('Сначала завершите текущий RUN');
+  if (state.phase === 'finals' && voiceStartPending) return false;
+  if (state.phase === 'finals' && finalStageSelectionLocked() && categoryId !== state.selectedFinalCategory) return false;
+  if (state.phase === 'finals' && state.lanes.some((lane) => lane.running || lane.pendingFinalResult)) return false;
   const match = getMatch(category.bracket, matchId);
   const index = Number(raceIndex);
   const races = match ? ensureMatchRaces(match) : [];

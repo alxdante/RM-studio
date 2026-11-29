@@ -1231,7 +1231,6 @@ function parseBleLine(line) {
   } else if (type === 'start') {
     if (bleResetLock) return;
     if (currentModeDisabled()) return showToast(`Старт заблокирован: ${modeDisabledLabel()} = true`);
-    if (bleState.voiceMode) return;
     const indices = payload.lane == null ? [0, 1] : [Number(payload.lane) - 1];
     const demoStart = demoStartAllowed();
     indices.forEach((index) => { if (!state.lanes[index] || prepareLaneForStart(index) === false || (!demoStart && !state.lanes[index].athleteId)) return; state.lanes[index].error = null; state.lanes[index].running = true; state.lanes[index].startedAt = Date.now(); });

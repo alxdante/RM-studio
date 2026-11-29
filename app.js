@@ -193,7 +193,7 @@ function debugFinalSelection(label, extra = '') {
   const message = `[DBG ${label}] pending=${voiceStartPending} timers=${hasActiveTimers()} voice=${bleState.voiceMode} phase=${state.phase} selected=${state.selectedFinalCategory} ${lanes}${extra ? ` ${extra}` : ''}`;
   console.info(message);
   const status = $('#saveStatus');
-  if (status) status.textContent = message;
+  if (status) setTimeout(() => { status.textContent = message; }, 0);
 }
 function setVoiceStartPending(value) {
   const nextValue = Boolean(value);

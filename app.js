@@ -146,7 +146,6 @@ let bleState = {
   signalAt: 0
 };
 let timerHandle = null;
-let bleResetLock = false;
 let resetPointerHandledAt = 0;
 let falseStartPointerHandledAt = 0;
 let toastHandle = null;
@@ -955,11 +954,9 @@ function startTicker() {
 function startAllLanes() {
   if (currentModeDisabled()) return showToast(`${modeDisabledLabel()} = true`);
   if (bleState.voiceMode) {
-    bleResetLock = false;
     sendBleCommand('start');
     return;
   }
-  bleResetLock = false;
   const demoStart = demoStartAllowed();
   let started = 0;
   state.lanes.forEach((lane, index) => {
@@ -995,7 +992,6 @@ function resetLaneState(index, { recordActivity = true } = {}) {
   const lane = state.lanes[index];
   if (!lane) return false;
   clearLaneForReset(lane);
-  bleResetLock = true;
   if (recordActivity) addActivity(`Сброс · дорожка ${index + 1}`);
   return true;
 }
@@ -1246,7 +1242,6 @@ function parseBleLine(line) {
     }
     renderLanes();
   } else if (type === 'start') {
-    if (bleResetLock) return;
     if (currentModeDisabled()) return showToast(`Старт заблокирован: ${modeDisabledLabel()} = true`);
     const indices = payload.lane == null ? [0, 1] : [Number(payload.lane) - 1];
     const demoStart = demoStartAllowed();

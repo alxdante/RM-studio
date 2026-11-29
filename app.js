@@ -980,7 +980,7 @@ function startAllLanes() {
   const finalRunAdvance = advanceFromCompletedFinalStage();
   if (finalRunAdvance === 'completed') return showToast('Выберите сначала следующий этап');
   if (bleState.voiceMode) {
-    if (ble.connected && ble.rx) setVoiceStartPending(true);
+    setVoiceStartPending(true);
     sendBleCommand('start');
     return;
   }
@@ -1729,6 +1729,7 @@ function renderBracket() { const categoryId = state.selectedFinalCategory; syncB
 function finalLaneAthletes(match, raceIndex) { return raceIndex % 2 === 1 ? [match.athlete2, match.athlete1] : [match.athlete1, match.athlete2]; }
 function selectFinalRaceForTiming(categoryId, matchId, raceIndex) {
   const category = categoryState(categoryId);
+  if (state.phase === 'finals' && finalStageSelectionLocked() && categoryId !== state.selectedFinalCategory) return showToast('Нельзя переключить этап: таймер или голосовые команды активны');
   if (state.phase === 'finals' && state.lanes.some((lane) => lane.running || lane.pendingFinalResult)) return showToast('Сначала завершите текущий RUN');
   const match = getMatch(category.bracket, matchId);
   const index = Number(raceIndex);

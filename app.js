@@ -955,6 +955,7 @@ function startTicker() {
 function startAllLanes() {
   if (currentModeDisabled()) return showToast(`${modeDisabledLabel()} = true`);
   if (bleState.voiceMode) {
+    bleResetLock = false;
     sendBleCommand('start');
     return;
   }

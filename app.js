@@ -958,15 +958,9 @@ function advanceFromCompletedFinalStage() {
   const races = match ? ensureMatchRaces(match) : [];
   const selectedRaceIndex = Number(category.selectedRaceIndex);
   const selectedRace = Number.isInteger(selectedRaceIndex) ? races[selectedRaceIndex] : null;
-  if (!match?.winnerId || !selectedRace || selectedRaceIndex !== races.length - 1 || !finalRaceComplete(selectedRace)) return false;
-  const nextMatch = bracket.matches
-    .filter((candidate) => candidate !== match && candidate.round > match.round && candidate.athlete1 && candidate.athlete2 && !candidate.winnerId)
-    .sort((a, b) => a.round - b.round || a.index - b.index)[0];
-  if (nextMatch) {
-    const nextRaces = ensureMatchRaces(nextMatch);
-    const nextRaceIndex = Math.max(0, nextRaces.findIndex((race) => !finalRaceComplete(race)));
-    selectFinalRaceForTiming(state.selectedFinalCategory, nextMatch.id, nextRaceIndex);
-  }
+  if (!match?.winnerId || !selectedRace || !finalRaceComplete(selectedRace)) return false;
+  const nextRaceIndex = selectedRaceIndex + 1;
+  if (races[nextRaceIndex]) selectFinalRaceForTiming(state.selectedFinalCategory, match.id, nextRaceIndex);
   return true;
 }
 

@@ -933,7 +933,24 @@ function stopExpiredTimers() {
   if (changed) persist();
   return changed;
 }
-function startTicker() { clearInterval(timerHandle); timerHandle = setInterval(() => { stopExpiredTimers(); if (!state.lanes.some((lane) => lane.running)) return clearInterval(timerHandle); renderLanes(); }, 1000 / 30); }
+function updateRunningLaneDisplays() {
+  const timerElements = $$('.lane-card .lane-time');
+  const now = Date.now();
+  state.lanes.forEach((lane, index) => {
+    if (!lane.running || !timerElements[index]) return;
+    const elapsed = Number.isFinite(lane.startedAt) ? (now - lane.startedAt) / 1000 : lane.time;
+    timerElements[index].textContent = formatTimerDisplay(elapsed);
+  });
+}
+function startTicker() {
+  clearInterval(timerHandle);
+  timerHandle = setInterval(() => {
+    const expired = stopExpiredTimers();
+    if (expired) renderLanes();
+    if (!state.lanes.some((lane) => lane.running)) return clearInterval(timerHandle);
+    updateRunningLaneDisplays();
+  }, 1000 / 30);
+}
 
 function startAllLanes() {
   if (currentModeDisabled()) return showToast(`${modeDisabledLabel()} = true`);

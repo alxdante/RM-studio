@@ -958,10 +958,6 @@ function startAllLanes() {
     sendBleCommand('start');
     return;
   }
-  if (state.phase !== 'finals') {
-    sendBleCommand('start');
-    return;
-  }
   bleResetLock = false;
   const demoStart = demoStartAllowed();
   let started = 0;

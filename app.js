@@ -146,6 +146,7 @@ let bleState = {
   signalAt: 0
 };
 let timerHandle = null;
+let voiceStartPending = false;
 let resetPointerHandledAt = 0;
 let falseStartPointerHandledAt = 0;
 let toastHandle = null;
@@ -186,6 +187,13 @@ function hasActiveTimers() {
   const phaseLanes = Object.values(state.phaseLanes || {});
   return phaseLanes.some((lanes) => Array.isArray(lanes) && lanes.some((lane) => lane?.running));
 }
+function finalStageSelectionLocked() { return hasActiveTimers() || voiceStartPending; }
+function setVoiceStartPending(value) {
+  const nextValue = Boolean(value);
+  if (voiceStartPending === nextValue) return;
+  voiceStartPending = nextValue;
+  if (state.phase === 'finals') renderFinalGroupPanel();
+}
 function phaseToBleMode(phase) { return phase === 'qualification' ? 'qualification' : 'race'; }
 function phaseToBleCommand(phase) { return phase === 'qualification' ? 'Q' : 'R'; }
 function currentModeDisabled() { return state.phase === 'qualification' ? bleState.qualificationDisable : bleState.raceDisable; }
@@ -193,11 +201,11 @@ function laneIsReviewOnly(lane) { return state.phase === 'finals' && Boolean(lan
 function laneIsReviewDqOnly(lane) { return laneIsReviewOnly(lane) && Boolean(lane?.reviewDqOnly); }
 function modeDisabledLabel() { return state.phase === 'qualification' ? 'qualification_disable' : 'race_disable'; }
 function modeIsSynchronized() { return ble.connected && bleState.mode === phaseToBleMode(state.phase); }
-function clearBleTelemetry() { ble.buffer = ''; bleState = { mode: null, raceDisable: false, qualificationDisable: false, voiceMode: false, errors: { 1: null, 2: null }, rssi: null, signalAt: 0 }; state.timerMode = { mode: null, qualificationDisable: false, raceDisable: false, voiceMode: false }; persist(); renderLanes(); renderBle(); }
+function clearBleTelemetry() { setVoiceStartPending(false); ble.buffer = ''; bleState = { mode: null, raceDisable: false, qualificationDisable: false, voiceMode: false, errors: { 1: null, 2: null }, rssi: null, signalAt: 0 }; state.timerMode = { mode: null, qualificationDisable: false, raceDisable: false, voiceMode: false }; persist(); renderLanes(); renderBle(); }
 function switchPhase(phase, { notifyBle = true } = {}) {
   if (!['qualification', 'finals'].includes(phase) || phase === state.phase) return false;
-  if (hasActiveTimers()) {
-    showToast('Нельзя сменить режим: таймер запущен');
+  if (finalStageSelectionLocked()) {
+    showToast('Нельзя сменить режим: таймер или голосовые команды активны');
     return false;
   }
   ensurePhaseLanes();
@@ -901,9 +909,9 @@ function availableFinalSizes(categoryId) { const count = qualifiedFinalists(cate
 function openFinalSizeModal(categoryId) { const qualifiedCount = qualifiedFinalists(categoryId).length; const availableSizes = availableFinalSizes(categoryId); if (!availableSizes.length) return showToast('Для финальной сетки нужно минимум 4 спортсмена с результатом'); pendingFinalBracketCategoryId = categoryId; $('#finalSizeQualifiedCount').textContent = `В финал прошли: ${qualifiedCount}`; $('#finalSizeOptions').innerHTML = FINAL_SIZES.map((size) => `<button type="button" class="final-size-option ${size === (availableSizes.includes(Number(categoryState(categoryId).finalSize)) ? Number(categoryState(categoryId).finalSize) : availableSizes[0]) ? 'selected' : ''}" data-final-size-option="${size}"${availableSizes.includes(size) ? '' : ' disabled'}><strong>${size}</strong><span>участника</span></button>`).join(''); $('#finalSizeOptions').querySelectorAll('[data-final-size-option]').forEach((button) => button.addEventListener('click', () => { $('#finalSizeOptions').querySelectorAll('[data-final-size-option]').forEach((option) => option.classList.remove('selected')); button.classList.add('selected'); })); $('#finalSizeModal').classList.remove('hidden'); }
 function closeFinalSizeModal() { pendingFinalBracketCategoryId = null; $('#finalSizeModal').classList.add('hidden'); }
 function confirmFinalSize() { const categoryId = pendingFinalBracketCategoryId; const size = Number($('#finalSizeOptions [data-final-size-option].selected')?.dataset.finalSizeOption); if (!categoryId || !availableFinalSizes(categoryId).includes(size)) return; const cat = categoryState(categoryId); cat.finalSize = size; cat.bracket = buildBracket(categoryId, size); cat.selectedMatchId = cat.bracket.selectedMatchId; state.lanes.forEach((lane) => { lane.categoryId = categoryId; lane.athleteId = null; lane.time = null; lane.pendingResult = null; lane.pendingFinalResult = null; lane.running = false; }); closeFinalSizeModal(); persist(); renderAll(); showToast(`Сетка ${size} участников собрана`); }
-function setFinalCategory(categoryId) { commitPendingFinalResults(); const cat = categoryState(categoryId); if (cat.attempt <= 2) return showToast('Сначала завершите обе квалификационные попытки'); state.selectedFinalCategory = categoryId; if (cat.bracket) { cat.selectedMatchId ||= cat.bracket.selectedMatchId; state.lanes = [createLane(categoryId), createLane(categoryId)]; state.phaseLanes.finals = state.lanes; persist(); renderAll(); return showToast('Готовая сетка открыта'); } if (qualifiedFinalists(categoryId).length < 4) return showToast('Для финальной сетки нужно минимум 4 спортсмена с результатом'); openFinalSizeModal(categoryId); }
+function setFinalCategory(categoryId) { if (finalStageSelectionLocked()) return showToast('Нельзя переключить этап: таймер или голосовые команды активны'); commitPendingFinalResults(); const cat = categoryState(categoryId); if (cat.attempt <= 2) return showToast('Сначала завершите обе квалификационные попытки'); state.selectedFinalCategory = categoryId; if (cat.bracket) { cat.selectedMatchId ||= cat.bracket.selectedMatchId; state.lanes = [createLane(categoryId), createLane(categoryId)]; state.phaseLanes.finals = state.lanes; persist(); renderAll(); return showToast('Готовая сетка открыта'); } if (qualifiedFinalists(categoryId).length < 4) return showToast('Для финальной сетки нужно минимум 4 спортсмена с результатом'); openFinalSizeModal(categoryId); }
 function resetFinalBracket() { const categoryId = state.selectedFinalCategory; const category = categoryState(categoryId); if (!category.bracket) return showToast('Финальная сетка уже пустая'); if (!confirm(`Сбросить финальную сетку категории «${categoryById(categoryId).label}»? Квалификационные результаты сохранятся.`)) return; state.raceLog = (state.raceLog || []).filter((entry) => !(entry.phase === 'finals' && entry.categoryId === categoryId)); category.bracket = null; category.selectedMatchId = null; category.standings = []; state.lanes = [createLane(categoryId), createLane(categoryId)]; state.phaseLanes.finals = state.lanes; persist(); renderAll(); showToast('Финальная сетка и её история сброшены. Выберите плитку категории, чтобы собрать её заново.'); }
-function renderFinalGroupPanel() { const host = $('#finalsGroupPanel'); if (!host) return; const finalsPanel = $('#finalsPanel'); const workspace = document.querySelector('.workspace'); if (state.phase !== 'finals') { host.classList.add('hidden'); if (finalsPanel && finalsPanel.parentElement === host) document.querySelector('.main-content')?.append(finalsPanel); return; } host.classList.remove('hidden'); if (finalsPanel && workspace && finalsPanel.parentElement !== workspace) workspace.append(finalsPanel); const active = new Set(activeCategoryIds()); const ageOrder = new Map(sortedAgeGroups().map((group, index) => [group.id, index])); const tiles = CATEGORIES.filter((category) => active.has(category.id)).sort((a, b) => ageOrder.get(a.ageId) - ageOrder.get(b.ageId) || ((a.gender === 'girls' || a.gender === 'women') ? -1 : 1) - ((b.gender === 'girls' || b.gender === 'women') ? -1 : 1)).map((category) => { const categoryData = categoryState(category.id); const completed = categoryData.attempt > 2; const bracket = categoryData.bracket; const finalRound = bracket ? Math.log2(bracket.size) - 1 : -1; const finalMatch = bracket?.matches?.find((match) => match.round === finalRound); const finalsCompleted = Boolean(finalMatch?.winnerId); const selected = state.selectedFinalCategory === category.id; const count = athletesForCategory(category.id).length; const gender = category.label.split(' · ')[1]; const age = AGE_GROUPS.find((group) => group.id === category.ageId); return `<button class="lane-tab ${selected ? 'active' : ''} ${completed ? 'completed' : ''}${finalsCompleted ? ' finals-completed' : ''}" ${completed ? '' : 'disabled'} data-final-category="${category.id}"><span class="lane-tab-gender">${escapeHtml(gender)}</span><span class="lane-tab-age">${escapeHtml(age?.label || category.label)}</span><small>${count}</small></button>`; }).join(''); const tileCount = Math.max(1, CATEGORIES.filter((category) => active.has(category.id)).length); host.innerHTML = `<div class="finals-group-strip"><div class="finals-group-tiles" style="grid-template-columns:repeat(${tileCount}, minmax(0, 1fr));">${tiles}</div></div>`; $$('[data-final-category]').forEach((button) => button.addEventListener('click', () => setFinalCategory(button.dataset.finalCategory))); }
+function renderFinalGroupPanel() { const host = $('#finalsGroupPanel'); if (!host) return; const finalsPanel = $('#finalsPanel'); const workspace = document.querySelector('.workspace'); if (state.phase !== 'finals') { host.classList.add('hidden'); if (finalsPanel && finalsPanel.parentElement === host) document.querySelector('.main-content')?.append(finalsPanel); return; } host.classList.remove('hidden'); if (finalsPanel && workspace && finalsPanel.parentElement !== workspace) workspace.append(finalsPanel); const active = new Set(activeCategoryIds()); const ageOrder = new Map(sortedAgeGroups().map((group, index) => [group.id, index])); const tiles = CATEGORIES.filter((category) => active.has(category.id)).sort((a, b) => ageOrder.get(a.ageId) - ageOrder.get(b.ageId) || ((a.gender === 'girls' || a.gender === 'women') ? -1 : 1) - ((b.gender === 'girls' || b.gender === 'women') ? -1 : 1)).map((category) => { const categoryData = categoryState(category.id); const completed = categoryData.attempt > 2; const bracket = categoryData.bracket; const finalRound = bracket ? Math.log2(bracket.size) - 1 : -1; const finalMatch = bracket?.matches?.find((match) => match.round === finalRound); const finalsCompleted = Boolean(finalMatch?.winnerId); const selected = state.selectedFinalCategory === category.id; const count = athletesForCategory(category.id).length; const gender = category.label.split(' · ')[1]; const age = AGE_GROUPS.find((group) => group.id === category.ageId); return `<button class="lane-tab ${selected ? 'active' : ''} ${completed ? 'completed' : ''}${finalsCompleted ? ' finals-completed' : ''}" ${completed && !finalStageSelectionLocked() ? '' : 'disabled'} data-final-category="${category.id}"><span class="lane-tab-gender">${escapeHtml(gender)}</span><span class="lane-tab-age">${escapeHtml(age?.label || category.label)}</span><small>${count}</small></button>`; }).join(''); const tileCount = Math.max(1, CATEGORIES.filter((category) => active.has(category.id)).length); host.innerHTML = `<div class="finals-group-strip"><div class="finals-group-tiles" style="grid-template-columns:repeat(${tileCount}, minmax(0, 1fr));">${tiles}</div></div>`; $$('[data-final-category]').forEach((button) => button.addEventListener('click', () => setFinalCategory(button.dataset.finalCategory))); }
 function renderPanels() { $$('.phase-tab').forEach((button) => button.classList.toggle('active', button.dataset.phase === state.phase)); $('#qualificationPanel').classList.toggle('hidden', state.phase !== 'qualification'); $('#finalsPanel').classList.toggle('hidden', state.phase !== 'finals'); $('#laneCards').classList.toggle('finals-mode', state.phase === 'finals'); document.body.classList.toggle('finals-layout', state.phase === 'finals'); }
 function openDisplayWindow() {
   persist();
@@ -972,6 +980,7 @@ function startAllLanes() {
   const finalRunAdvance = advanceFromCompletedFinalStage();
   if (finalRunAdvance === 'completed') return showToast('Выберите сначала следующий этап');
   if (bleState.voiceMode) {
+    if (ble.connected && ble.rx) setVoiceStartPending(true);
     sendBleCommand('start');
     return;
   }
@@ -1048,6 +1057,7 @@ function resetLaneFromManualInput(index, input) {
 }
 
 function resetAllLanes({ sendCommand = true } = {}) {
+  setVoiceStartPending(false);
   if (sendCommand && !ble.connected) return false;
   const hadRunningLanes = state.lanes.some((lane) => lane.running);
   if (sendCommand) sendBleCommand('reset');
@@ -1231,6 +1241,7 @@ function parseBleLine(line) {
     bleState.raceDisable = nextRaceDisable;
     bleState.qualificationDisable = nextQualificationDisable;
     bleState.voiceMode = nextVoiceMode;
+    if (!nextVoiceMode) setVoiceStartPending(false);
     state.timerMode = { mode: bleState.mode, qualificationDisable: bleState.qualificationDisable, raceDisable: bleState.raceDisable, voiceMode: bleState.voiceMode };
     if (stateChanged) persist();
     const nextPhase = payload.mode === 'qualification' ? 'qualification' : payload.mode === 'race' ? 'finals' : null;
@@ -1260,6 +1271,7 @@ function parseBleLine(line) {
     }
     renderLanes();
   } else if (type === 'start') {
+    setVoiceStartPending(false);
     if (currentModeDisabled()) return showToast(`Старт заблокирован: ${modeDisabledLabel()} = true`);
     const indices = payload.lane == null ? [0, 1] : [Number(payload.lane) - 1];
     const demoStart = demoStartAllowed();

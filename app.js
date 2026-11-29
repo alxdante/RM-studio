@@ -934,8 +934,11 @@ function stopExpiredTimers() {
 function startTicker() { clearInterval(timerHandle); timerHandle = setInterval(() => { stopExpiredTimers(); if (!state.lanes.some((lane) => lane.running)) return clearInterval(timerHandle); renderLanes(); }, 1000 / 30); }
 
 function startAllLanes() {
-  if (bleState.voiceMode) return showToast('Старт выполняется голосовым режимом');
   if (currentModeDisabled()) return showToast(`${modeDisabledLabel()} = true`);
+  if (bleState.voiceMode) {
+    sendBleCommand('start');
+    return;
+  }
   if (state.phase !== 'finals') {
     sendBleCommand('start');
     return;

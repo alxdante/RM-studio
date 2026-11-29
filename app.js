@@ -950,9 +950,29 @@ function startTicker() {
     updateRunningLaneDisplays();
   }, 1000 / 30);
 }
+function advanceFromCompletedFinalStage() {
+  if (state.phase !== 'finals') return false;
+  const category = categoryState(state.selectedFinalCategory);
+  const bracket = category.bracket;
+  const match = bracket?.matches?.find((item) => item.id === category.selectedMatchId);
+  const races = match ? ensureMatchRaces(match) : [];
+  const selectedRaceIndex = Number(category.selectedRaceIndex);
+  const selectedRace = Number.isInteger(selectedRaceIndex) ? races[selectedRaceIndex] : null;
+  if (!match?.winnerId || !selectedRace || selectedRaceIndex !== races.length - 1 || !finalRaceComplete(selectedRace)) return false;
+  const nextMatch = bracket.matches
+    .filter((candidate) => candidate !== match && candidate.round > match.round && candidate.athlete1 && candidate.athlete2 && !candidate.winnerId)
+    .sort((a, b) => a.round - b.round || a.index - b.index)[0];
+  if (nextMatch) {
+    const nextRaces = ensureMatchRaces(nextMatch);
+    const nextRaceIndex = Math.max(0, nextRaces.findIndex((race) => !finalRaceComplete(race)));
+    selectFinalRaceForTiming(state.selectedFinalCategory, nextMatch.id, nextRaceIndex);
+  }
+  return true;
+}
 
 function startAllLanes() {
   if (currentModeDisabled()) return showToast(`${modeDisabledLabel()} = true`);
+  if (advanceFromCompletedFinalStage()) return showToast('Выберите сначала следующий этап');
   if (bleState.voiceMode) {
     sendBleCommand('start');
     return;

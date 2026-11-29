@@ -1019,7 +1019,9 @@ function resetLaneFromManualInput(index, input) {
 
 function resetAllLanes({ sendCommand = true } = {}) {
   if (sendCommand && !ble.connected) return false;
-  if (!state.lanes.some((lane) => lane.running)) return false;
+  const hadRunningLanes = state.lanes.some((lane) => lane.running);
+  if (sendCommand) sendBleCommand('reset');
+  if (!hadRunningLanes) return true;
   clearInterval(timerHandle);
   timerHandle = null;
   state.lanes.forEach((lane) => {
@@ -1027,7 +1029,6 @@ function resetAllLanes({ sendCommand = true } = {}) {
     lane.running = false;
     lane.startedAt = null;
   });
-  if (sendCommand) sendBleCommand('reset');
   persist();
   renderAll();
 }

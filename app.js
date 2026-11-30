@@ -1503,13 +1503,6 @@ function raceSourceLabel(source) { return source === 'ble' ? 'BLE' : source === 
 function raceLogMatchLabel(entry) { const bracket = categoryState(entry.categoryId).bracket; const match = bracket?.matches?.find((item) => item.id === entry.matchId); if (!match) return entry.matchId || ''; const label = finalProtocolRoundLabel(bracket, match); const pair = match.id === 'small-final' || label === 'F' || label === 'CF' ? '' : `-${match.index + 1}`; return `${label}${pair}`; }
 function downloadWorkbookBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
-  const isAppleTouch = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (isAppleTouch) {
-    const opened = window.open(url, '_blank', 'noopener');
-    if (!opened) showToast('Разрешите всплывающие окна, чтобы сохранить файл через меню «Поделиться»');
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    return;
-  }
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;

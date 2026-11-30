@@ -792,14 +792,21 @@ body:not(.display-mode) .lane-waiting:has(.queue-result-empty) { touch-action: n
   text-overflow: clip;
 }
 
-.qualification-export-card { width: min(520px, 100%); }
-.qualification-export-groups { display: grid; gap: 7px; max-height: min(420px, 52vh); overflow: auto; margin-top: 12px; }
-.qualification-export-option { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--paper-2); padding: 10px 12px; cursor: pointer; }
+.qualification-export-card { width: min(520px, 100%); max-height: min(820px, 95vh); border-radius: 14px; }
+.qualification-export-card .card-head { gap: 10px; }
+.qualification-export-card .card-head > div { flex: 1; }
+.qualification-export-card .back-btn,
+.qualification-export-card .icon-btn { width: 44px; height: 44px; font-size: 29px; line-height: 1; }
+.qualification-export-card .eyebrow { font-size: 11px; }
+.qualification-export-card .modal-meta { font-size: 13px; line-height: 1.55; }
+.qualification-export-groups { display: grid; gap: 8px; max-height: min(420px, 52vh); overflow: auto; margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--paper-2) 42%, transparent); }
+.qualification-export-option { display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); padding: 10px 12px; cursor: pointer; }
 .qualification-export-option:hover { border-color: var(--orange); }
-.qualification-export-option input { width: 16px; height: 16px; accent-color: var(--orange); }
+.qualification-export-option input { width: 18px; height: 18px; accent-color: var(--orange); }
 .qualification-export-option span { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; }
-.qualification-export-option strong { font-size: 13px; font-weight: 600; }
-.qualification-export-option small { color: var(--muted); font: 10px "DM Mono", monospace; }
+.qualification-export-option strong { font-size: 14px; font-weight: 700; }
+.qualification-export-option small { color: var(--muted); font: 12px "DM Mono", monospace; }
+.qualification-export-card .modal-actions .btn { border-radius: 8px; font-size: 13px; }
 .corrections-card { width: min(1080px, 100%); }
 .frs-card { border-radius: 14px; }
 .corrections-card, .add-group-card { border-radius: 14px; }

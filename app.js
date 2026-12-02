@@ -95,7 +95,7 @@ function activeCategoryIds() { const enabled = Array.isArray(state.enabledCatego
 function emptyCategoryState() { return { attempt: 1, attempts: { 1: {}, 2: {} }, rawAttempts: { 1: {}, 2: {} }, penalties: { 1: {}, 2: {} }, dq: { 1: {}, 2: {} }, falseStarts: { 1: {}, 2: {} }, finalSize: 4, bracket: null, selectedMatchId: null, selectedRaceIndex: 0, standings: [] }; }
 function emptyFrsState() { return { serverUrl: '', eventId: null, writeToken: '', viewToken: '', revision: 0, pendingChanges: [], online: false }; }
 function createCategoryStates() { return Object.fromEntries(CATEGORIES.map((category) => [category.id, emptyCategoryState()])); }
-function createLane(categoryId = null) { return { categoryId, athleteId: null, time: null, penalties: 0, dq: false, falseStarts: 0, running: false, startedAt: null, error: null, queueHistory: [], pendingResult: null, reviewOnly: false, reviewDqOnly: false, finalStageLastRunEditable: false, historyDqTime: null, historyResult: null, historyPenalties: 0, historyDq: false, dqResultTime: null }; }
+function createLane(categoryId = null) { return { categoryId, athleteId: null, time: null, penalties: 0, dq: false, falseStarts: 0, running: false, startedAt: null, error: null, queueHistory: [], queueFalseStarts: {}, pendingResult: null, reviewOnly: false, reviewDqOnly: false, finalStageLastRunEditable: false, historyDqTime: null, historyResult: null, historyPenalties: 0, historyDq: false, dqResultTime: null }; }
 function firstActiveCategory(exclude = [], roster = DEMO_ROSTER) { const ids = CATEGORIES.filter((category) => roster.some((athlete) => categoryForAthlete(athlete).id === category.id)).map((category) => category.id); return ids.find((id) => !exclude.includes(id)) || ids[0] || CATEGORIES[0].id; }
 function lanesForRoster(roster = DEMO_ROSTER) { const first = firstActiveCategory([], roster); const second = firstActiveCategory([first], roster); return [createLane(first), createLane(second === first ? CATEGORIES[1]?.id || CATEGORIES[0].id : second)]; }
 
@@ -606,7 +606,11 @@ function promoteNextAthlete(index) {
   lane.queueHistory = Array.isArray(lane.queueHistory) ? lane.queueHistory : [];
   const attempt = lane.categoryId ? categoryState(lane.categoryId).attempt : null;
   const recorded = previousAthleteId && Number.isInteger(attempt) && hasRecordedResult(lane.categoryId, previousAthleteId, attempt);
-  if (previousAthleteId) lane.queueHistory.push(previousAthleteId);
+  if (previousAthleteId) {
+    lane.queueHistory.push(previousAthleteId);
+    lane.queueFalseStarts ||= {};
+    lane.queueFalseStarts[previousAthleteId] = lane.falseStarts || 0;
+  }
   const next = nextAthleteForLane(index, !recorded);
   if (!next) { lane.athleteId = null; lane.time = null; lane.dqResultTime = null; lane.penalties = 0; lane.dq = false; lane.falseStarts = 0; lane.running = false; lane.startedAt = null; lane.error = null; persist(); renderAll(); return showToast('Результат сохранён'); }
   lane.athleteId = next.id;
@@ -625,7 +629,8 @@ function promotePreviousAthlete(index) {
   }
   if (!previousId) { persist(); renderAll(); return; }
   lane.athleteId = previousId;
-  lane.time = null; lane.dqResultTime = null; lane.penalties = 0; lane.dq = false; lane.falseStarts = 0; lane.running = false; lane.startedAt = null; lane.error = null;
+  const restoredFalseStarts = Number(lane.queueFalseStarts?.[previousId] || 0);
+  lane.time = restoredFalseStarts > 0 && restoredFalseStarts < 2 ? 0 : null; lane.dqResultTime = null; lane.penalties = restoredFalseStarts >= 2 ? 5 : 0; lane.dq = restoredFalseStarts >= 2; lane.falseStarts = Math.min(2, restoredFalseStarts); lane.running = false; lane.startedAt = null; lane.error = null;
   persist(); renderAll();
 }
 function resultCell(categoryId, athleteId, attempt) {

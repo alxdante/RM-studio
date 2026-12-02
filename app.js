@@ -608,9 +608,9 @@ function promoteNextAthlete(index) {
   const recorded = previousAthleteId && Number.isInteger(attempt) && hasRecordedResult(lane.categoryId, previousAthleteId, attempt);
   if (previousAthleteId) lane.queueHistory.push(previousAthleteId);
   const next = nextAthleteForLane(index, !recorded);
-  if (!next) { lane.athleteId = null; lane.time = null; lane.penalties = 0; lane.dq = false; lane.falseStarts = 0; lane.running = false; lane.startedAt = null; lane.error = null; persist(); renderAll(); return showToast('Результат сохранён'); }
+  if (!next) { lane.athleteId = null; lane.time = null; lane.dqResultTime = null; lane.penalties = 0; lane.dq = false; lane.falseStarts = 0; lane.running = false; lane.startedAt = null; lane.error = null; persist(); renderAll(); return showToast('Результат сохранён'); }
   lane.athleteId = next.id;
-  lane.time = null; lane.penalties = 0; lane.dq = false; lane.falseStarts = 0; lane.running = false; lane.startedAt = null; lane.error = null;
+  lane.time = null; lane.dqResultTime = null; lane.penalties = 0; lane.dq = false; lane.falseStarts = 0; lane.running = false; lane.startedAt = null; lane.error = null;
   persist(); renderAll();
 }
 function promotePreviousAthlete(index) {
@@ -625,7 +625,7 @@ function promotePreviousAthlete(index) {
   }
   if (!previousId) { persist(); renderAll(); return; }
   lane.athleteId = previousId;
-  lane.time = null; lane.penalties = 0; lane.dq = false; lane.falseStarts = 0; lane.running = false; lane.startedAt = null; lane.error = null;
+  lane.time = null; lane.dqResultTime = null; lane.penalties = 0; lane.dq = false; lane.falseStarts = 0; lane.running = false; lane.startedAt = null; lane.error = null;
   persist(); renderAll();
 }
 function resultCell(categoryId, athleteId, attempt) {

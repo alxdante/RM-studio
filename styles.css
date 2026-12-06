@@ -1181,6 +1181,11 @@ body:not(.display-mode) .lane-waiting:has(.queue-result-empty) { touch-action: n
 
 .final-size-card {
   max-width: 420px;
+  border-radius: 16px;
+}
+
+.final-size-card .modal-actions .btn {
+  border-radius: 10px;
 }
 
 .final-size-options {

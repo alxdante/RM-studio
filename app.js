@@ -5,6 +5,7 @@ const OTA_CONTROL_UUID = '9ecadc24-0ee5-a9e0-93f3-a3b50400406e';
 const OTA_DATA_UUID = '9ecadc24-0ee5-a9e0-93f3-a3b50500406e';
 const OTA_CHUNK_SIZE = 180;
 const BLE_PROFILES = [{ service: SERVICE_UUID, rx: RX_UUID, tx: TX_UUID }, { service: '6e400001-b5a3-f393-e0a9-e50e24dcca9e', rx: '6e400002-b5a3-f393-e0a9-e50e24dcca9e', tx: '6e400003-b5a3-f393-e0a9-e50e24dcca9e' }];
+const BLE_AUTH_PUBLIC_KEY_SPKI = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEel/B6fB2e2RcxI63rNqiBxsuEgkRpYT+QxV6AeJFp/a+kw415Szg4DR3kr20u6l9qgedRK0J1YcDsZBA8IHALA==';
 const STORAGE_KEY = 'slalom-timing-control-v4';
 const THEME_KEY = 'slalom-timing-theme';
 const isDisplayMode = typeof location !== 'undefined' && new URLSearchParams(location.search).has('display');
@@ -134,7 +135,7 @@ try { state = isFactoryReset ? createInitialState() : migrateState(JSON.parse(lo
 if (isFactoryReset && typeof history !== 'undefined') history.replaceState(null, '', `${location.pathname}${location.hash}`);
 function ensurePhaseLanes() { state.phaseLanes ||= { qualification: state.lanes || lanesForRoster(state.roster), finals: [createLane(), createLane()] }; state.phaseLanes.qualification ||= lanesForRoster(state.roster); state.phaseLanes.finals ||= [createLane(), createLane()]; state.lanes = state.phaseLanes[state.phase] || state.phaseLanes.qualification; }
 ensurePhaseLanes();
-let ble = { device: null, server: null, rx: null, tx: null, otaControl: null, otaData: null, connected: false, buffer: '', reconnectTimer: null, reconnectAttempt: 0, manualDisconnect: false, otaWaiters: new Map(), otaBusy: false };
+let ble = { device: null, server: null, rx: null, tx: null, otaControl: null, otaData: null, connected: false, authorized: false, buffer: '', authChallenge: null, reconnectTimer: null, reconnectAttempt: 0, manualDisconnect: false, otaWaiters: new Map(), otaBusy: false };
 let pendingModeChange = null;
 let bleState = {
   mode: null,
@@ -202,7 +203,7 @@ function laneIsReviewOnly(lane) { return state.phase === 'finals' && Boolean(lan
 function laneIsReviewDqOnly(lane) { return laneIsReviewOnly(lane) && Boolean(lane?.reviewDqOnly); }
 function modeDisabledLabel() { return state.phase === 'qualification' ? 'qualification_disable' : 'race_disable'; }
 function modeIsSynchronized() { return ble.connected && bleState.mode === phaseToBleMode(state.phase); }
-function clearBleTelemetry() { setVoiceStartPending(false); ble.buffer = ''; bleState = { mode: null, raceDisable: false, qualificationDisable: false, voiceMode: false, errors: { 1: null, 2: null }, rssi: null, signalAt: 0 }; state.timerMode = { mode: null, qualificationDisable: false, raceDisable: false, voiceMode: false }; persist(); renderLanes(); renderBle(); }
+function clearBleTelemetry() { setVoiceStartPending(false); ble.buffer = ''; ble.authorized = false; ble.authChallenge = null; bleState = { mode: null, raceDisable: false, qualificationDisable: false, voiceMode: false, errors: { 1: null, 2: null }, rssi: null, signalAt: 0 }; state.timerMode = { mode: null, qualificationDisable: false, raceDisable: false, voiceMode: false }; persist(); renderLanes(); renderBle(); }
 function switchPhase(phase, { notifyBle = true } = {}) {
   if (!['qualification', 'finals'].includes(phase) || phase === state.phase) return false;
   if (finalStageSelectionLocked()) {
@@ -928,7 +929,7 @@ function openDisplayWindow() {
   if (!displayWindow) showToast('Разрешите открытие всплывающих окон для табло');
 }
 function signalLevelForRssi(rssi) { const value = Number(rssi); if (!Number.isFinite(value)) return 0; if (value >= -55) return 4; if (value >= -67) return 3; if (value >= -80) return 2; return 1; }
-function renderBle() { const online = ble.connected; const voiceToggle = $('#bleVoiceToggle'); const voiceLabel = $('#bleVoiceLabel'); if (voiceToggle) { voiceToggle.checked = Boolean(bleState.voiceMode); voiceToggle.disabled = !online; } if (voiceLabel) { voiceLabel.textContent = bleState.voiceMode ? 'ON · голосовой старт' : 'OFF · обычный старт'; voiceLabel.classList.toggle('active', Boolean(bleState.voiceMode)); } const signalFresh = online && bleState.signalAt > 0 && Date.now() - bleState.signalAt <= 3000; const signalLevel = signalFresh ? signalLevelForRssi(bleState.rssi) : 0; const reviewOnly = state.phase === 'finals' && state.lanes.length === 2 && state.lanes.every((lane) => lane.reviewOnly); const qualificationVoiceRequired = state.phase === 'qualification' && !bleState.voiceMode; const modeDisabled = currentModeDisabled(); const startDisabled = !online || reviewOnly || modeDisabled || qualificationVoiceRequired; const button = $('#bleBtn'); button.classList.toggle('connected', online); button.dataset.signalLevel = String(signalLevel); button.title = signalLevel ? `Уровень BLE: ${signalLevel}/4 (${bleState.rssi} dBm)` : (online ? 'Уровень BLE определяется…' : 'BLE отключён'); $('#bleBtnText').textContent = online ? 'BLE подключён' : 'Подключить BLE'; $('#bleDeviceMenu')?.classList.toggle('hidden', !online || $('#bleDeviceMenu')?.dataset.open !== 'true'); const future = $('#futureFunctionsBtn'); if (future) future.classList.remove('hidden'); $('#startAllBtn').disabled = startDisabled; $('#startAllBtn').title = qualificationVoiceRequired ? 'Включите голосовой режим для старта квалификации' : modeDisabled ? `${modeDisabledLabel()} = true` : ''; $('#resetAllBtn').disabled = !online; }
+function renderBle() { const online = ble.connected; const voiceToggle = $('#bleVoiceToggle'); const voiceLabel = $('#bleVoiceLabel'); if (voiceToggle) { voiceToggle.checked = Boolean(bleState.voiceMode); voiceToggle.disabled = !online || !ble.authorized; } if (voiceLabel) { voiceLabel.textContent = bleState.voiceMode ? 'ON · голосовой старт' : 'OFF · обычный старт'; voiceLabel.classList.toggle('active', Boolean(bleState.voiceMode)); } const signalFresh = online && bleState.signalAt > 0 && Date.now() - bleState.signalAt <= 3000; const signalLevel = signalFresh ? signalLevelForRssi(bleState.rssi) : 0; const reviewOnly = state.phase === 'finals' && state.lanes.length === 2 && state.lanes.every((lane) => lane.reviewOnly); const qualificationVoiceRequired = state.phase === 'qualification' && !bleState.voiceMode; const modeDisabled = currentModeDisabled(); const startDisabled = !online || !ble.authorized || reviewOnly || modeDisabled || qualificationVoiceRequired; const button = $('#bleBtn'); button.classList.toggle('connected', online); button.dataset.signalLevel = String(signalLevel); button.title = signalLevel ? `Уровень BLE: ${signalLevel}/4 (${bleState.rssi} dBm)` : (online ? 'Уровень BLE определяется…' : 'BLE отключён'); $('#bleBtnText').textContent = online ? 'BLE подключён' : 'Подключить BLE'; $('#bleDeviceMenu')?.classList.toggle('hidden', !online || $('#bleDeviceMenu')?.dataset.open !== 'true'); const future = $('#futureFunctionsBtn'); if (future) future.classList.remove('hidden'); $('#startAllBtn').disabled = startDisabled; $('#startAllBtn').title = qualificationVoiceRequired ? 'Включите голосовой режим для старта квалификации' : modeDisabled ? `${modeDisabledLabel()} = true` : ''; $('#resetAllBtn').disabled = !online || !ble.authorized; }
 function renderFinals() { if (!state.selectedFinalCategory) { $('#bracketBoard').innerHTML = '<div class="bracket-empty">Выберите группу, чтобы открыть финальную сетку.</div>'; return; } const active = activeCategoryIds(); const current = active.includes(state.selectedFinalCategory) ? state.selectedFinalCategory : active.find((id) => categoryState(id).attempt > 2) || active[0] || CATEGORIES[0].id; state.selectedFinalCategory = current; renderBracket(); }
 function renderAll() { renderSummary(); renderLanes(); renderFinalGroupPanel(); renderGlobalQueue(); renderCategoryBoard(); renderPanels(); renderFinals(); renderBle(); renderListsSummary(); updateViewportHeight(); }
 
@@ -1230,11 +1231,62 @@ function handleOtaStatus(payload) {
     waiter.resolve(payload);
   }
 }
+function base64ToBytes(value) {
+  const binary = atob(value);
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+function bytesToBase64(value) {
+  let binary = '';
+  value.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return btoa(binary);
+}
+async function verifyBleAuth(signatureBase64) {
+  if (!ble.authChallenge || !window.crypto?.subtle) return false;
+  try {
+    const publicKey = await crypto.subtle.importKey(
+      'spki', base64ToBytes(BLE_AUTH_PUBLIC_KEY_SPKI),
+      { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']
+    );
+    const valid = await crypto.subtle.verify(
+      { name: 'ECDSA', hash: 'SHA-256' }, publicKey,
+      base64ToBytes(signatureBase64), ble.authChallenge
+    );
+    if (!valid || !ble.connected) return false;
+    ble.authorized = true;
+    renderBle();
+    renderLanes();
+    sendBleModeCommand(state.phase === 'qualification' ? 'Q' : 'R');
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+async function sendBleAuthChallenge() {
+  if (!ble.rx || !window.crypto?.getRandomValues) return false;
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const request = new Uint8Array(33);
+  request[0] = 0xA1;
+  request.set(challenge, 1);
+  ble.authChallenge = challenge;
+  ble.authorized = false;
+  renderBle();
+  try {
+    const write = typeof ble.rx.writeValueWithResponse === 'function'
+      ? ble.rx.writeValueWithResponse(request) : ble.rx.writeValue(request);
+    await write;
+    return true;
+  } catch (_) {
+    ble.authChallenge = null;
+    return false;
+  }
+}
 function parseBleLine(line) {
   let payload;
   try { payload = JSON.parse(line); }
   catch (error) { return; }
   const type = payload.type;
+  if (type === 'auth') { verifyBleAuth(String(payload.signature || '')).then((valid) => { if (!valid) { ble.authorized = false; renderBle(); } }); return; }
+  if (!ble.authorized) return;
   if (type === 'ota') {
     handleOtaStatus(payload);
   } else if (type === 'mode') {
@@ -1325,11 +1377,11 @@ async function uploadFirmware(file) {
     if (button) button.disabled = !ble.otaControl || !ble.otaData;
   }
 }
-async function connectToBleDevice(device, isReconnect = false) { ble.device = device; $('#bleBtnText').textContent = 'Подключение…'; const connectPromise = device.gatt.connect(); const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('тайм-аут GATT-подключения')), 10000)); ble.server = await Promise.race([connectPromise, timeoutPromise]); let lastError; for (const profile of BLE_PROFILES) { try { const service = await ble.server.getPrimaryService(profile.service); ble.rx = await service.getCharacteristic(profile.rx); ble.tx = await service.getCharacteristic(profile.tx); ble.otaControl = null; ble.otaData = null; try { ble.otaControl = await service.getCharacteristic(OTA_CONTROL_UUID); ble.otaData = await service.getCharacteristic(OTA_DATA_UUID); } catch (_) {} break; } catch (error) { lastError = error; ble.rx = null; ble.tx = null; ble.otaControl = null; ble.otaData = null; } } if (!ble.rx || !ble.tx) throw lastError || new Error('BLE service/characteristics not found'); ble.tx.removeEventListener('characteristicvaluechanged', handleBleNotification); ble.tx.addEventListener('characteristicvaluechanged', handleBleNotification); await ble.tx.startNotifications(); ble.connected = true; ble.reconnectAttempt = 0; const status = $('#otaStatus'); if (status) status.textContent = ble.otaControl && ble.otaData ? 'Выберите файл прошивки' : 'OTA не поддерживается этой прошивкой'; const otaButton = $('#otaFirmwareBtn'); if (otaButton) otaButton.disabled = !ble.otaControl || !ble.otaData || !$('#otaFirmwareInput')?.files?.[0]; renderBle(); }
+async function connectToBleDevice(device, isReconnect = false) { ble.device = device; $('#bleBtnText').textContent = 'Подключение…'; const connectPromise = device.gatt.connect(); const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('тайм-аут GATT-подключения')), 10000)); ble.server = await Promise.race([connectPromise, timeoutPromise]); let lastError; for (const profile of BLE_PROFILES) { try { const service = await ble.server.getPrimaryService(profile.service); ble.rx = await service.getCharacteristic(profile.rx); ble.tx = await service.getCharacteristic(profile.tx); ble.otaControl = null; ble.otaData = null; try { ble.otaControl = await service.getCharacteristic(OTA_CONTROL_UUID); ble.otaData = await service.getCharacteristic(OTA_DATA_UUID); } catch (_) {} break; } catch (error) { lastError = error; ble.rx = null; ble.tx = null; ble.otaControl = null; ble.otaData = null; } } if (!ble.rx || !ble.tx) throw lastError || new Error('BLE service/characteristics not found'); ble.tx.removeEventListener('characteristicvaluechanged', handleBleNotification); ble.tx.addEventListener('characteristicvaluechanged', handleBleNotification); await ble.tx.startNotifications(); ble.connected = true; ble.authorized = false; ble.reconnectAttempt = 0; if (!await sendBleAuthChallenge()) throw new Error('не удалось отправить BLE-запрос авторизации'); const status = $('#otaStatus'); if (status) status.textContent = ble.otaControl && ble.otaData ? 'Выберите файл прошивки' : 'OTA не поддерживается этой прошивкой'; const otaButton = $('#otaFirmwareBtn'); if (otaButton) otaButton.disabled = !ble.otaControl || !ble.otaData || !$('#otaFirmwareInput')?.files?.[0]; renderBle(); }
 function scheduleBleReconnect() { if (!ble.device || ble.manualDisconnect || ble.reconnectTimer || ble.reconnectAttempt >= 5) return; const delay = Math.min(8000, 900 * (2 ** ble.reconnectAttempt)); ble.reconnectTimer = setTimeout(async () => { ble.reconnectTimer = null; ble.reconnectAttempt += 1; try { await connectToBleDevice(ble.device, true); } catch (error) { renderBle(); scheduleBleReconnect(); } }, delay); }
 async function connectBle() { if (ble.connected) { const menu = $('#bleDeviceMenu'); if (menu) { const open = menu.dataset.open === 'true'; menu.dataset.open = String(!open); menu.classList.toggle('hidden', open); } return; } if (!window.isSecureContext) { $('#bleBtnText').textContent = 'Требуется HTTPS'; return showToast('Откройте страницу через HTTPS'); } if (!navigator.bluetooth) { const hint = isAppleMobilePlatform() ? 'Нужен Bluefy или аналог' : 'Нужен Chrome или Edge'; const browserName = isAppleMobilePlatform() ? 'Bluefy или аналогичный браузер с поддержкой Web Bluetooth' : 'Chrome или Edge'; $('#bleBtnText').textContent = hint; return showToast(`Web Bluetooth недоступен. Откройте страницу в ${browserName}.`); } let deviceChosen = false; try { clearTimeout(ble.reconnectTimer); ble.reconnectTimer = null; ble.reconnectAttempt = 0; ble.manualDisconnect = false; const optionalServices = [...new Set(BLE_PROFILES.map((profile) => profile.service).concat(SERVICE_UUID))]; const filters = BLE_PROFILES.map((profile) => ({ services: [profile.service] })); const requestOptions = { filters, optionalServices }; const device = await navigator.bluetooth.requestDevice(requestOptions); deviceChosen = true; $('#bleBtnText').textContent = 'Подключение…'; device.addEventListener('gattserverdisconnected', () => { ble.connected = false; ble.server = null; ble.rx = null; ble.tx = null; ble.otaControl = null; ble.otaData = null; $('#bleDeviceMenu')?.classList.add('hidden'); $('#bleDeviceMenu')?.setAttribute('data-open', 'false'); clearBleTelemetry(); scheduleBleReconnect(); }); await connectToBleDevice(device); } catch (error) { if (error?.name === 'NotFoundError' && !deviceChosen) { showToast('Подходящее устройство хронометража не найдено'); return; } ble.connected = false; clearBleTelemetry(); const message = error?.message || error?.name || 'неизвестная ошибка'; $('#bleBtnText').textContent = 'Ошибка BLE'; showToast(`Не удалось подключить BLE: ${message}`); } }
-function sendBleModeCommand(command) { if (!ble.connected || !ble.rx) return; const data = new TextEncoder().encode(command); const writeWithResponse = typeof ble.rx.writeValueWithResponse === 'function' ? ble.rx.writeValueWithResponse(data) : null; const firstWrite = writeWithResponse || ble.rx.writeValue(data); Promise.resolve(firstWrite).catch(() => typeof ble.rx.writeValue === 'function' ? ble.rx.writeValue(data).catch(() => {}) : undefined); }
-function sendBleCommand(command) { if (!ble.connected || !ble.rx) return; const data = new TextEncoder().encode(command); const write = typeof ble.rx.writeValueWithResponse === 'function' ? ble.rx.writeValueWithResponse(data) : ble.rx.writeValue(data); Promise.resolve(write).catch(() => typeof ble.rx.writeValue === 'function' ? ble.rx.writeValue(data).catch(() => {}) : undefined); }
+function sendBleModeCommand(command) { if (!ble.connected || !ble.authorized || !ble.rx) return; const data = new TextEncoder().encode(command); const writeWithResponse = typeof ble.rx.writeValueWithResponse === 'function' ? ble.rx.writeValueWithResponse(data) : null; const firstWrite = writeWithResponse || ble.rx.writeValue(data); Promise.resolve(firstWrite).catch(() => typeof ble.rx.writeValue === 'function' ? ble.rx.writeValue(data).catch(() => {}) : undefined); }
+function sendBleCommand(command) { if (!ble.connected || !ble.authorized || !ble.rx) return; const data = new TextEncoder().encode(command); const write = typeof ble.rx.writeValueWithResponse === 'function' ? ble.rx.writeValueWithResponse(data) : ble.rx.writeValue(data); Promise.resolve(write).catch(() => typeof ble.rx.writeValue === 'function' ? ble.rx.writeValue(data).catch(() => {}) : undefined); }
 function disconnectBle() { ble.manualDisconnect = true; clearTimeout(ble.reconnectTimer); ble.reconnectTimer = null; if (ble.device?.gatt?.connected) ble.device.gatt.disconnect(); ble.connected = false; clearBleTelemetry(); const menu = $('#bleDeviceMenu'); if (menu) { menu.dataset.open = 'false'; menu.classList.add('hidden'); } ble.otaControl = null; ble.otaData = null; renderBle(); renderLanes(); }
 
 function normalizeHeader(value) { return String(value ?? '').replace(/^\uFEFF/, '').trim().toLowerCase().replace(/ё/g, 'е').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ''); }

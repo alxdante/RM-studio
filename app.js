@@ -135,7 +135,7 @@ try { state = isFactoryReset ? createInitialState() : migrateState(JSON.parse(lo
 if (isFactoryReset && typeof history !== 'undefined') history.replaceState(null, '', `${location.pathname}${location.hash}`);
 function ensurePhaseLanes() { state.phaseLanes ||= { qualification: state.lanes || lanesForRoster(state.roster), finals: [createLane(), createLane()] }; state.phaseLanes.qualification ||= lanesForRoster(state.roster); state.phaseLanes.finals ||= [createLane(), createLane()]; state.lanes = state.phaseLanes[state.phase] || state.phaseLanes.qualification; }
 ensurePhaseLanes();
-let ble = { device: null, server: null, rx: null, tx: null, otaControl: null, otaData: null, connected: false, authorized: false, buffer: '', authChallenge: null, reconnectTimer: null, reconnectAttempt: 0, manualDisconnect: false, otaWaiters: new Map(), otaBusy: false };
+let ble = { device: null, server: null, rx: null, tx: null, otaControl: null, otaData: null, connected: false, authorized: false, buffer: '', authChallenge: null, preAuthTelemetry: [], reconnectTimer: null, reconnectAttempt: 0, manualDisconnect: false, otaWaiters: new Map(), otaBusy: false };
 let pendingModeChange = null;
 let bleState = {
   mode: null,
@@ -203,7 +203,7 @@ function laneIsReviewOnly(lane) { return state.phase === 'finals' && Boolean(lan
 function laneIsReviewDqOnly(lane) { return laneIsReviewOnly(lane) && Boolean(lane?.reviewDqOnly); }
 function modeDisabledLabel() { return state.phase === 'qualification' ? 'qualification_disable' : 'race_disable'; }
 function modeIsSynchronized() { return ble.connected && bleState.mode === phaseToBleMode(state.phase); }
-function clearBleTelemetry() { setVoiceStartPending(false); ble.buffer = ''; ble.authorized = false; ble.authChallenge = null; bleState = { mode: null, raceDisable: false, qualificationDisable: false, voiceMode: false, errors: { 1: null, 2: null }, rssi: null, signalAt: 0 }; state.timerMode = { mode: null, qualificationDisable: false, raceDisable: false, voiceMode: false }; persist(); renderLanes(); renderBle(); }
+function clearBleTelemetry() { setVoiceStartPending(false); ble.buffer = ''; ble.authorized = false; ble.authChallenge = null; ble.preAuthTelemetry = []; bleState = { mode: null, raceDisable: false, qualificationDisable: false, voiceMode: false, errors: { 1: null, 2: null }, rssi: null, signalAt: 0 }; state.timerMode = { mode: null, qualificationDisable: false, raceDisable: false, voiceMode: false }; persist(); renderLanes(); renderBle(); }
 function switchPhase(phase, { notifyBle = true } = {}) {
   if (!['qualification', 'finals'].includes(phase) || phase === state.phase) return false;
   if (finalStageSelectionLocked()) {
@@ -1255,7 +1255,10 @@ async function verifyBleAuth(signatureBase64) {
     ble.authorized = true;
     renderBle();
     renderLanes();
+    const pendingTelemetry = ble.preAuthTelemetry.splice(0);
+    pendingTelemetry.forEach((payload) => parseBleLine(JSON.stringify(payload)));
     sendBleModeCommand(state.phase === 'qualification' ? 'Q' : 'R');
+    setTimeout(() => sendBleCommand('SYNC'), 100);
     return true;
   } catch (_) {
     return false;
@@ -1285,8 +1288,11 @@ function parseBleLine(line) {
   try { payload = JSON.parse(line); }
   catch (error) { return; }
   const type = payload.type;
-  if (type === 'auth') { verifyBleAuth(String(payload.signature || '')).then((valid) => { if (!valid) { ble.authorized = false; renderBle(); } }); return; }
-  if (!ble.authorized) return;
+  if (type === 'auth') { verifyBleAuth(String(payload.signature || '')).then((valid) => { if (!valid) { ble.authorized = false; ble.preAuthTelemetry = []; renderBle(); } }); return; }
+  if (!ble.authorized) {
+    if (type === 'mode' || type === 'error') ble.preAuthTelemetry.push(payload);
+    return;
+  }
   if (type === 'ota') {
     handleOtaStatus(payload);
   } else if (type === 'mode') {

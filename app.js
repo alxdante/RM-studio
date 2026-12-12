@@ -29,9 +29,11 @@ function updateFullscreenControl() { const button = $('#fullscreenToggle'); if (
 async function toggleFullscreen() { closeSettingsMenu(); try { if (document.fullscreenElement) await document.exitFullscreen(); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); else if (document.documentElement.webkitRequestFullscreen) document.documentElement.webkitRequestFullscreen(); else throw new Error('Fullscreen API unavailable'); } catch (_) { showToast('Полноэкранный режим недоступен в этом браузере'); } updateFullscreenControl(); }
 function handleFullscreenChange() { updateFullscreenControl(); updateViewportHeight(); requestAnimationFrame(updateViewportHeight); }
 let fullscreenPullStartY = null;
-function handleFullscreenTouchStart(event) { if (!isFullscreenActive() || event.target.closest('.lane-waiting, .bracket-board')) return; fullscreenPullStartY = event.touches?.[0]?.clientY ?? null; }
+let touchScrollActive = false;
+let viewportHeightUpdatePending = false;
+function handleFullscreenTouchStart(event) { touchScrollActive = true; if (!isFullscreenActive() || event.target.closest('.lane-waiting, .bracket-board')) return; fullscreenPullStartY = event.touches?.[0]?.clientY ?? null; }
 function handleFullscreenTouchMove(event) { if (!isFullscreenActive() || fullscreenPullStartY == null || event.target.closest('.lane-waiting, .bracket-board')) return; const currentY = event.touches?.[0]?.clientY; const scrollTop = document.scrollingElement?.scrollTop || window.scrollY || 0; if (Number.isFinite(currentY) && currentY > fullscreenPullStartY && scrollTop <= 0) event.preventDefault(); }
-function clearFullscreenTouchStart() { fullscreenPullStartY = null; }
+function clearFullscreenTouchStart() { fullscreenPullStartY = null; touchScrollActive = false; viewportHeightUpdatePending = false; updateViewportHeight(); }
 
 const STANDARD_AGE_GROUPS = [
   { id: 'g8', label: '8–9 лет', short: '8—9', min: 8, max: 9, standard: true },
@@ -61,6 +63,7 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
 function updateViewportHeight() {
+  if (touchScrollActive) { viewportHeightUpdatePending = true; return; }
   const height = Number(window.visualViewport?.height) || Number(window.innerHeight);
   if (!Number.isFinite(height) || height <= 0) return;
   const topbarHeight = document.querySelector('.topbar')?.getBoundingClientRect().height;

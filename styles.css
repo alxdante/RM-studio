@@ -593,31 +593,8 @@ body:not(.display-mode) .workspace > #finalsPanel > .bracket-board > .bracket-gr
 body.finals-layout:not(.display-mode) .app-shell { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
 body.finals-layout:not(.display-mode) .main-content { width: 100%; max-width: none; }
 
-/* Native page scrolling: upper content scrolls with the document, lower race areas keep their own touch scroll. */
-body:not(.display-mode) { overflow-x: hidden; overflow-y: auto; }
-body:not(.display-mode) .app-shell { height: auto; min-height: var(--app-vh); display: block; overflow: visible; transform: none !important; transition: none !important; }
-body:not(.display-mode) .main-content { height: auto; min-height: 0; overflow: visible; }
-body:not(.display-mode) .page-layout,
-body:not(.display-mode) .workspace { height: auto; min-height: 0; }
-body:not(.display-mode) .workspace { display: block; }
-body:not(.display-mode) .app-shell::before { display: none; }
-body:not(.display-mode) .lane-grid:not(.finals-mode) { position: relative; display: grid; flex: none; min-height: 0; grid-auto-rows: auto; }
-body:not(.display-mode) .lane-grid:not(.finals-mode) .lane-card-wrap { display: block; min-height: 0; }
-body:not(.display-mode) .lane-grid:not(.finals-mode) .lane-waiting { height: max(150px, calc(var(--app-vh) - var(--topbar-height) - var(--lane-card-height) - 20px)); max-height: none; min-height: 150px; overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; }
-:root:fullscreen, :root:fullscreen body { overscroll-behavior-y: none; }
-body:not(.display-mode) .lane-grid.finals-mode { position: relative; display: grid; flex: none; min-height: 0; }
-body:not(.display-mode) .lane-grid.finals-mode { align-content: start; align-items: start; margin-top: 0; }
-body:not(.display-mode) .lane-grid.finals-mode .lane-card-wrap { align-self: start; }
-body:not(.display-mode) .lane-grid.finals-mode .lane-card { margin-top: 0; }
-body:not(.display-mode) #laneCards.finals-mode { height: auto; max-height: none; overflow: visible; grid-auto-rows: auto; }
-body:not(.display-mode) #finalsPanel { display: block; flex: none; min-height: 0; }
-body:not(.display-mode) .workspace > #finalsPanel { clear: both; margin-top: 15px; }
-body:not(.display-mode) #finalsPanel .bracket-board { height: auto; max-height: max(240px, min(760px, calc(var(--app-vh) - var(--topbar-height) - 354px))); min-height: 240px; overflow: auto; overflow-x: auto; overflow-y: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-body:not(.display-mode) #finalsPanel .bracket-grid { min-height: max-content; }
-body:not(.display-mode) #finalsPanel .bracket-grid.compact-two-bracket .bracket-column,
-body:not(.display-mode) #finalsPanel .bracket-grid.compact-three-bracket .bracket-column { flex: 0 0 340px; }
-
-body:not(.display-mode) .lane-waiting:has(.queue-result-empty) { touch-action: none; overscroll-behavior: none; }
+/* Fixed viewport: the page stays in place while race lists keep their own scroll. */
+body:not(.display-mode) { overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: auto; }
 
 /* Neutral charcoal dark theme and restrained winner emphasis. */
 .match-race-value.race-winner { background: transparent; color: #356847; font-weight: 700; text-decoration: underline; text-decoration-color: var(--mint-2); text-decoration-thickness: 2px; text-underline-offset: 3px; }

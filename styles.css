@@ -237,7 +237,7 @@ button, input, select { font: inherit; } button { cursor: pointer; } button:disa
 .lane-tab-row .lane-tab span { color: inherit; font: 600 11px/1.15 "Space Grotesk", sans-serif; letter-spacing: -.02em; }
 .lane-tab-row .lane-tab small { color: var(--muted); font: 8px "DM Mono", monospace; margin-top: 4px; }
 .lane-tab-row .lane-tab.active small { color: #b5c8be; }
-.age-group-editor-list { display: grid; gap: 8px; max-height: 330px; overflow: auto; margin-top: 15px; padding-right: 3px; }
+.age-group-editor-list { display: grid; gap: 8px; max-height: 430px; overflow: auto; margin-top: 10px; padding-right: 3px; }
 .age-editor-row { border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); padding: 7px 9px; }
 .age-editor-head, .age-editor-category { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .age-editor-head > div { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
@@ -256,9 +256,11 @@ button, input, select { font: inherit; } button { cursor: pointer; } button:disa
 .age-group-form input[type="number"], .age-group-form select { width: 100%; height: 31px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); padding: 5px 7px; font: 10px "DM Mono", monospace; }
 .age-group-fields .btn { height: 31px; min-height: 31px; padding: 0 10px; }
 @media (max-width: 520px) { .age-editor-categories, .age-group-fields { grid-template-columns: 1fr; } .age-group-gender-field { grid-template-columns: 1fr; } .age-group-fields .btn { justify-self: stretch; } .lane-tab-row .lane-tab span { font-size: 10px; } }
-.add-group-card { width: min(640px, 100%); }
+.add-group-card { width: min(640px, 100%); max-height: min(800px, 94vh); }
 .add-group-card h3 { font-size: 24px; }
 .add-group-card .modal-meta { font-size: 11px; }
+.add-group-card .card-head { align-items: center; }
+.add-group-card .card-head > div { transform: translateY(-2px); }
 .add-group-card .age-editor-row { padding: 8px 10px; }
 .add-group-card .age-editor-head strong { font-size: 14px; }
 .add-group-card .age-editor-head small, .add-group-card .age-editor-category small { font-size: 10px; }

@@ -261,6 +261,8 @@ button, input, select { font: inherit; } button { cursor: pointer; } button:disa
 .add-group-card .modal-meta { font-size: 11px; }
 .add-group-card .card-head { align-items: center; }
 .add-group-card .card-head > div { transform: translateY(-2px); }
+.corrections-card .card-head { align-items: center; }
+.corrections-card .card-head > div { transform: translateY(-2px); }
 .add-group-card .age-editor-row { padding: 8px 10px; }
 .add-group-card .age-editor-head strong { font-size: 14px; }
 .add-group-card .age-editor-head small, .add-group-card .age-editor-category small { font-size: 10px; }

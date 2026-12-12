@@ -1075,8 +1075,10 @@ function resetAllLanes({ sendCommand = true } = {}) {
   timerHandle = null;
   state.lanes.forEach((lane) => {
     if (!lane.running) return;
-    lane.running = false;
-    lane.startedAt = null;
+    // RESET clears only the current, not-yet-recorded run. Keep falseStarts:
+    // an FS belongs to the athlete's current run and must survive a hardware
+    // timer reset. clearLaneForReset also preserves FS=1 and keeps FS=2 as DQ.
+    clearLaneForReset(lane);
   });
   persist();
   renderAll();

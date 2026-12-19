@@ -784,6 +784,7 @@ body:not(.display-mode) { overflow-x: hidden; overflow-y: auto; overscroll-behav
 .qualification-export-card .eyebrow { font-size: 11px; }
 .qualification-export-card .modal-meta { font-size: 13px; line-height: 1.55; }
 .qualification-export-card .list-action { border-radius: 5px; }
+.qualification-export-card .list-action span { font-size: 13px; }
 .qualification-export-option:hover { border-color: var(--orange); }
 .qualification-export-option input { width: 18px; height: 18px; accent-color: var(--orange); }
 .qualification-export-option span { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; }

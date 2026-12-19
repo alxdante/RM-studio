@@ -1811,12 +1811,14 @@ function exportPublishableProtocolWorkbook() {
     qualificationRows.forEach((row, rowIndex) => { row.forEach((value, columnIndex) => { if (['Total1', 'Total2', 'Лучшее'].includes(String(value))) publishableProtocolStyle(qualificationSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })], 'D9EAD3', '0D2224', true); if (value === 'DQ') publishableProtocolStyle(qualificationSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })], 'FADBD8', '9C1818', true); }); });
     publishableProtocolNoWrapRows(qualificationSheet, [{ row: 0, width: 13 }, { row: 1, width: 13 }, ...qualificationCategoryRows.flatMap((row) => [{ row, width: 13 }, { row: row + 1, width: 13 }])]);
     publishableProtocolSetFontSize(qualificationSheet, Array.from({ length: qualificationRows.length - 2 }, (_, index) => index + 2), 13, 12);
-    publishableProtocolSetFontSize(qualificationSheet, [{ row: 0, width: 13 }, { row: 1, width: 13 }, ...qualificationCategoryRows.flatMap((row) => [{ row, width: 13 }, { row: row + 1, width: 13 }])].map(({ row }) => row), 13, 11);
+    publishableProtocolSetFontSize(qualificationSheet, [0, 1, ...qualificationCategoryRows], 13, 11);
+    publishableProtocolSetFontSize(qualificationSheet, qualificationCategoryRows.map((row) => row + 1), 13, 10);
 
     const finalRows = [[state.eventName || 'СОРЕВНОВАНИЕ'], [`${state.eventDate || ''} · ФИНАЛЬНЫЕ ЗАЕЗДЫ`], []];
     const finalMerges = [];
     const finalCategoryRows = [];
     const finalMatchHeaderRows = [];
+    const finalMatchFieldHeaderRows = [];
     let finalWidth = 18;
     categories.forEach((category) => {
       const bracket = categoryState(category.id).bracket;
@@ -1841,6 +1843,7 @@ function exportPublishableProtocolWorkbook() {
         Array.from({ length: raceCount }, (_, index) => 4 + index * 4).forEach((column) => finalMerges.push({ s: { r: matchStart, c: column }, e: { r: matchStart, c: column + 3 } }));
         finalMerges.push({ s: { r: matchStart, c: matchWidth - 2 }, e: { r: matchStart, c: matchWidth - 1 } });
         finalMatchHeaderRows.push({ row: matchStart, width: matchWidth }, { row: matchStart + 1, width: matchWidth });
+        finalMatchFieldHeaderRows.push({ row: matchStart + 1, width: matchWidth });
         finalRows.push(['Фамилия Имя', 'Субъект РФ', 'RR', '', ...Array.from({ length: raceCount }, () => ['Time', 'Pen', 'FS', 'Total']).flat(), 'Победы', 'Plc']);
         [match.athlete1, match.athlete2].forEach((athleteId) => {
           const athlete = athleteById(athleteId);
@@ -1879,6 +1882,7 @@ function exportPublishableProtocolWorkbook() {
     publishableProtocolNoWrapRows(finalSheet, [{ row: 0, width: finalWidth }, { row: 1, width: finalWidth }, ...finalCategoryRows.map(({ start, width }) => ({ row: start, width })), ...finalMatchHeaderRows]);
     publishableProtocolSetFontSize(finalSheet, Array.from({ length: finalRows.length - 2 }, (_, index) => index + 2), finalWidth, 12);
     publishableProtocolSetFontSize(finalSheet, [0, 1, ...finalCategoryRows.map(({ start }) => start), ...finalMatchHeaderRows.map(({ row }) => row)], finalWidth, 11);
+    publishableProtocolSetFontSize(finalSheet, finalMatchFieldHeaderRows.map(({ row }) => row), finalWidth, 10);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, qualificationSheet, 'Квалификация');
     XLSX.utils.book_append_sheet(workbook, finalSheet, 'Финалы');

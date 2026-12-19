@@ -1755,6 +1755,17 @@ function publishableProtocolSetFontSize(sheet, rows, width, size = 14) {
     }
   });
 }
+function publishableProtocolNoWrapRows(sheet, rows) {
+  rows.forEach(({ row, width }) => {
+    for (let column = 0; column < width; column += 1) {
+      const cell = sheet[XLSX.utils.encode_cell({ c: column, r: row })];
+      if (!cell?.s) continue;
+      cell.s.alignment ||= {};
+      cell.s.alignment.wrapText = false;
+      cell.s.alignment.shrinkToFit = true;
+    }
+  });
+}
 function publishableProtocolSetup(sheet, orientation, width) {
   const raceColumns = width >= 18 && (width - 6) % 4 === 0 ? width - 6 : 0;
   sheet['!cols'] = raceColumns ? [{ wch: 23 }, { wch: 19 }, { wch: 5 }, { wch: 2 }, ...Array.from({ length: raceColumns }, (_, index) => ({ wch: [8, 5, 5, 8][index % 4] })), { wch: 8 }, { wch: 6 }] : Array.from({ length: width }, (_, index) => ({ wch: index === 1 ? 27 : index === 2 ? 20 : index === 3 ? 7 : index >= 4 ? 9 : 6 }));
@@ -1798,6 +1809,7 @@ function exportPublishableProtocolWorkbook() {
     publishableProtocolStyleRow(qualificationSheet, 1, 13, 'D8E8E2', '0D2224', true);
     qualificationCategoryRows.forEach((row) => { publishableProtocolStyleRow(qualificationSheet, row, 13, 'F2A65A', '0D2224', true); publishableProtocolStyleRow(qualificationSheet, row + 1, 13, 'CFE2F3', '0D2224', true); });
     qualificationRows.forEach((row, rowIndex) => { row.forEach((value, columnIndex) => { if (['Total1', 'Total2', 'Лучшее'].includes(String(value))) publishableProtocolStyle(qualificationSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })], 'D9EAD3', '0D2224', true); if (value === 'DQ') publishableProtocolStyle(qualificationSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })], 'FADBD8', '9C1818', true); }); });
+    publishableProtocolNoWrapRows(qualificationSheet, [{ row: 0, width: 13 }, { row: 1, width: 13 }, ...qualificationCategoryRows.flatMap((row) => [{ row, width: 13 }, { row: row + 1, width: 13 }])]);
     publishableProtocolSetFontSize(qualificationSheet, Array.from({ length: qualificationRows.length - 2 }, (_, index) => index + 2), 13);
 
     const finalRows = [[state.eventName || 'СОРЕВНОВАНИЕ'], [`${state.eventDate || ''} · ФИНАЛЬНЫЕ ЗАЕЗДЫ`], []];
@@ -1862,6 +1874,7 @@ function exportPublishableProtocolWorkbook() {
       if (['Total', 'Победы', 'Plc'].includes(String(value))) publishableProtocolStyle(cell, 'D9EAD3', '0D2224', true);
       if (value === 'DQ') publishableProtocolStyle(cell, 'FADBD8', '9C1818', true);
     }));
+    publishableProtocolNoWrapRows(finalSheet, [{ row: 0, width: finalWidth }, { row: 1, width: finalWidth }, ...finalCategoryRows.map(({ start, width }) => ({ row: start, width })), ...finalMatchHeaderRows]);
     publishableProtocolSetFontSize(finalSheet, Array.from({ length: finalRows.length - 2 }, (_, index) => index + 2), finalWidth);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, qualificationSheet, 'Квалификация');

@@ -783,6 +783,7 @@ body:not(.display-mode) { overflow-x: hidden; overflow-y: auto; overscroll-behav
 .qualification-export-card .icon-btn { width: 44px; height: 44px; font-size: 29px; line-height: 1; }
 .qualification-export-card .eyebrow { font-size: 11px; }
 .qualification-export-card .modal-meta { font-size: 13px; line-height: 1.55; }
+.qualification-export-card .list-action { border-radius: 5px; }
 .qualification-export-groups { display: grid; gap: 8px; max-height: min(420px, 52vh); overflow: auto; margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--paper-2) 42%, transparent); }
 .qualification-export-option { display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); padding: 10px 12px; cursor: pointer; }
 .qualification-export-option:hover { border-color: var(--orange); }

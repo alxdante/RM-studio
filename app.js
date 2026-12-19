@@ -277,6 +277,9 @@ function fitTimerFonts() {
     const timer = row.querySelector('.lane-time');
     if (!timerBlock || !timer) return;
     const penaltyWidth = 132;
+    timer.style.removeProperty('font-size');
+    const penaltyInput = row.querySelector('.penalty-panel input');
+    penaltyInput?.style.removeProperty('font-size');
     if (row.dataset.paneMode !== 'scaled') {
       row.style.setProperty('--timer-pane-main', '1fr');
       row.style.setProperty('--timer-pane-penalty', `${penaltyWidth}px`);

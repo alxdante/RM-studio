@@ -1872,10 +1872,10 @@ function exportPublishableProtocolWorkbook() {
     publishableProtocolStyleRow(finalSheet, 0, finalWidth, '0D2224', 'FFFFFF', true);
     publishableProtocolStyleRow(finalSheet, 1, finalWidth, 'D8E8E2', '0D2224', true);
     finalCategoryRows.forEach(({ start, width }) => publishableProtocolStyleRow(finalSheet, start, width, 'F2A65A', '0D2224', true));
-    finalMatchHeaderRows.forEach(({ row, width }) => publishableProtocolStyleRow(finalSheet, row, width, '6E7FA4', 'FFFFFF', true));
+    finalMatchHeaderRows.forEach(({ row, width }) => publishableProtocolStyleRow(finalSheet, row, width, '9DC3E6', '0D2224', true));
     finalRows.forEach((row, rowIndex) => row.forEach((value, columnIndex) => {
       const cell = finalSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })];
-      if (['Забег 1', 'Забег 2', 'Забег 3', 'Забег 4', 'Забег 5', 'Результат', 'Фамилия Имя', 'Субъект РФ', 'RR', 'Time', 'Pen', 'FS', 'Total', 'Победы', 'Plc'].includes(String(value))) publishableProtocolStyle(cell, '6E7FA4', 'FFFFFF', true);
+      if (['Забег 1', 'Забег 2', 'Забег 3', 'Забег 4', 'Забег 5', 'Результат', 'Фамилия Имя', 'Субъект РФ', 'RR', 'Time', 'Pen', 'FS', 'Total', 'Победы', 'Plc'].includes(String(value))) publishableProtocolStyle(cell, '9DC3E6', '0D2224', true);
       if (['Total', 'Победы', 'Plc'].includes(String(value))) publishableProtocolStyle(cell, 'D9EAD3', '0D2224', true);
       if (value === 'DQ') publishableProtocolStyle(cell, 'FADBD8', '9C1818', true);
     }));

@@ -1679,6 +1679,41 @@ function finalProtocolPlace(categoryId, athleteId) {
   if (smallMatch?.loserId === athleteId) return 4;
   return null;
 }
+function finalProtocolGridComplete(categoryId) {
+  const bracket = categoryState(categoryId).bracket;
+  if (!bracket?.matches?.length) return false;
+  const finalRound = Math.max(...bracket.matches.map((match) => match.round ?? 0));
+  const finalMatch = bracket.matches.find((match) => match.round === finalRound && match.id !== 'small-final') || bracket.matches.find((match) => match.round === finalRound);
+  if (!finalMatch?.winnerId) return false;
+  return bracket.matches.every((match) => (!match.athlete1 && !match.athlete2) || Boolean(match.winnerId));
+}
+function finalProtocolFinalistIds(categoryId) {
+  const ids = new Set();
+  categoryState(categoryId).bracket?.matches?.forEach((match) => {
+    if (match.athlete1) ids.add(match.athlete1);
+    if (match.athlete2) ids.add(match.athlete2);
+  });
+  return ids;
+}
+function finalProtocolExportCompare(categoryId, a, b, gridComplete) {
+  if (!gridComplete) return (bestTime(categoryId, a.id) ?? Infinity) - (bestTime(categoryId, b.id) ?? Infinity) || String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+  const finalistIds = finalProtocolFinalistIds(categoryId);
+  const finalistA = finalistIds.has(a.id);
+  const finalistB = finalistIds.has(b.id);
+  if (finalistA !== finalistB) return finalistA ? -1 : 1;
+  if (finalistA && finalistB) {
+    const placeA = finalProtocolPlace(categoryId, a.id) ?? Infinity;
+    const placeB = finalProtocolPlace(categoryId, b.id) ?? Infinity;
+    if (placeA !== placeB) return placeA - placeB;
+    const eliminationA = finalProtocolEliminationRank(categoryId, a.id);
+    const eliminationB = finalProtocolEliminationRank(categoryId, b.id);
+    if (eliminationA !== eliminationB) return eliminationA - eliminationB;
+    const koA = finalProtocolBestKoTime(categoryId, a.id);
+    const koB = finalProtocolBestKoTime(categoryId, b.id);
+    if (koA !== koB) return koA - koB;
+  }
+  return (bestTime(categoryId, a.id) ?? Infinity) - (bestTime(categoryId, b.id) ?? Infinity) || String(a.name || '').localeCompare(String(b.name || ''), 'ru');
+}
 function finalProtocolEliminationRank(categoryId, athleteId) {
   const bracket = categoryState(categoryId).bracket;
   if (!bracket) return Infinity;
@@ -1727,7 +1762,8 @@ function finalProtocolAthleteCompare(a, b) {
   return String(a.name || '').localeCompare(String(b.name || ''), 'ru');
 }
 
-function finalProtocolBestDisplay(categoryId, athleteId) {
+function finalProtocolBestDisplay(categoryId, athleteId, gridComplete = true) {
+  if (!gridComplete) return '';
   const values = [];
   const bracket = categoryState(categoryId).bracket;
   bracket?.matches?.forEach((match) => {
@@ -1767,7 +1803,8 @@ function exportFinalProtocolWorkbook() {
       const headerRow = rows.length;
       rows.push(['Место', 'ФИО', 'Д.Р.', 'Субъект РФ', 'Разряд/звание', 'ЛВК', 'ЛВФ']);
       headerRows.push(headerRow);
-      const athletes = state.roster.filter((athlete) => categoryForAthlete(athlete)?.id === category.id).sort(finalProtocolAthleteCompare);
+      const gridComplete = finalProtocolGridComplete(category.id);
+      const athletes = state.roster.filter((athlete) => categoryForAthlete(athlete)?.id === category.id).sort((a, b) => finalProtocolExportCompare(category.id, a, b, gridComplete));
       athletes.forEach((athlete, index) => {
         resultRows.push(rows.length);
         rows.push([
@@ -1777,7 +1814,7 @@ function exportFinalProtocolWorkbook() {
           athlete.region || athlete.city || '',
           '',
           bestTime(category.id, athlete.id) ?? '',
-          finalProtocolBestDisplay(category.id, athlete.id),
+          finalProtocolBestDisplay(category.id, athlete.id, gridComplete),
         ].map((value) => value === '' || value === null || value === undefined ? '-' : value));
       });
       rows.push([]);

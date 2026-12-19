@@ -1642,7 +1642,7 @@ function downloadWorkbookBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 function saveWorkbookFile(workbook, filename) {
-  const bytes = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+  const bytes = XLSX.write(workbook, { bookType: 'xlsx', type: 'array', cellStyles: true });
   const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   const blob = new Blob([bytes], { type: mime });
   const file = new File([blob], filename, { type: mime });
@@ -1732,12 +1732,27 @@ function publishableProtocolCategories() {
   const ageOrder = new Map(sortedAgeGroups().map((group, index) => [group.id, index]));
   return CATEGORIES.filter((category) => activeCategoryIds().includes(category.id)).sort((a, b) => (ageOrder.get(a.ageId) ?? 999) - (ageOrder.get(b.ageId) ?? 999) || a.label.localeCompare(b.label, 'ru'));
 }
-function publishableProtocolCell(value) { return value === 'DQ' ? 'DQ' : Number.isFinite(value) ? value : value ?? ''; }
+function publishableProtocolStyle(cell, fill, fontColor = '0D2224', bold = false) {
+  if (!cell) return;
+  cell.s = { fill: { patternType: 'solid', fgColor: { rgb: fill } }, font: { name: 'Arial', sz: 10, bold, color: { rgb: fontColor } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } };
+}
+function publishableProtocolStyleRow(sheet, row, width, fill, fontColor = '0D2224', bold = false) {
+  for (let column = 0; column < width; column += 1) {
+    const address = XLSX.utils.encode_cell({ c: column, r: row });
+    if (!sheet[address]) sheet[address] = { t: 's', v: '' };
+    publishableProtocolStyle(sheet[address], fill, fontColor, bold);
+  }
+}
 function publishableProtocolSetup(sheet, orientation, width) {
-  sheet['!cols'] = Array.from({ length: width }, (_, index) => ({ wch: index === 1 ? 27 : index === 2 ? 20 : index === 3 ? 7 : 10 }));
+  sheet['!cols'] = Array.from({ length: width }, (_, index) => ({ wch: index === 1 ? 27 : index === 2 ? 20 : index === 3 ? 7 : index >= 4 ? 9 : 6 }));
   sheet['!pageSetup'] = { paperSize: 9, orientation, fitToWidth: 1, fitToHeight: 0, scale: 80 };
   sheet['!margins'] = { left: 0.25, right: 0.25, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 };
   sheet['!printOptions'] = { gridLines: false };
+}
+function publishableProtocolRaceTime(stored) {
+  if (!stored || stored.value === null || stored.value === undefined) return '';
+  if (stored.value === 'DQ') return 'DQ';
+  return Number.isFinite(stored.value) && stored.penalties < 5 ? Number((stored.value - stored.penalties * 0.2).toFixed(3)) : stored.value;
 }
 function exportPublishableProtocolWorkbook() {
   if (!state.roster.length) return showToast('В текущем списке нет спортсменов');
@@ -1745,10 +1760,12 @@ function exportPublishableProtocolWorkbook() {
     const categories = publishableProtocolCategories();
     const qualificationRows = [[state.eventName || 'СОРЕВНОВАНИЕ'], [`${state.eventDate || ''} · КВАЛИФИКАЦИОННЫЕ ЗАБЕГИ`], []];
     const qualificationMerges = [];
+    const qualificationCategoryRows = [];
     categories.forEach((category) => {
       const start = qualificationRows.length;
       qualificationRows.push([category.label, '', '', '', '', '', '', '', '', '', '', '', '']);
       qualificationMerges.push({ s: { r: start, c: 0 }, e: { r: start, c: 12 } });
+      qualificationCategoryRows.push(start);
       qualificationRows.push(['№', 'Спортсмен', 'Субъект РФ', 'RR', 'Time1', 'Pen1', 'FS1', 'Total1', 'Time2', 'Pen2', 'FS2', 'Total2', 'Лучшее']);
       const athletes = state.roster.filter((athlete) => categoryForAthlete(athlete)?.id === category.id).sort((a, b) => (bestTime(category.id, a.id) ?? Infinity) - (bestTime(category.id, b.id) ?? Infinity) || String(a.name || '').localeCompare(String(b.name || ''), 'ru'));
       athletes.forEach((athlete, index) => {
@@ -1764,27 +1781,45 @@ function exportPublishableProtocolWorkbook() {
     const qualificationSheet = XLSX.utils.aoa_to_sheet(qualificationRows);
     qualificationSheet['!merges'] = qualificationMerges;
     publishableProtocolSetup(qualificationSheet, 'portrait', 13);
+    publishableProtocolStyleRow(qualificationSheet, 0, 13, '0D2224', 'FFFFFF', true);
+    publishableProtocolStyleRow(qualificationSheet, 1, 13, 'D8E8E2', '0D2224', true);
+    qualificationCategoryRows.forEach((row) => { publishableProtocolStyleRow(qualificationSheet, row, 13, 'F2A65A', '0D2224', true); publishableProtocolStyleRow(qualificationSheet, row + 1, 13, 'CFE2F3', '0D2224', true); });
+    qualificationRows.forEach((row, rowIndex) => { row.forEach((value, columnIndex) => { if (['Total1', 'Total2', 'Лучшее'].includes(String(value))) publishableProtocolStyle(qualificationSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })], 'D9EAD3', '0D2224', true); if (value === 'DQ') publishableProtocolStyle(qualificationSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })], 'FADBD8', '9C1818', true); }); });
 
     const finalRows = [[state.eventName || 'СОРЕВНОВАНИЕ'], [`${state.eventDate || ''} · ФИНАЛЬНЫЕ ЗАЕЗДЫ`], []];
     const finalMerges = [];
+    const finalCategoryRows = [];
     categories.forEach((category) => {
       const bracket = categoryState(category.id).bracket;
       const categoryColumns = finalProtocolMatches().filter((column) => column.categoryId === category.id);
+      const width = 5 + categoryColumns.length * 4;
       const start = finalRows.length;
-      finalRows.push([category.label, '', '', '', ...categoryColumns.map((column) => column.key), 'Место']);
-      finalMerges.push({ s: { r: start, c: 0 }, e: { r: start, c: Math.max(4, categoryColumns.length + 4) } });
-      finalRows.push(['№', 'Спортсмен', 'Субъект РФ', 'RR', ...categoryColumns.map(() => 'Время'), 'Место']);
+      finalRows.push([category.label, '', '', '', ...categoryColumns.flatMap((column) => [column.key, '', '', '']), 'Место']);
+      finalMerges.push({ s: { r: start, c: 0 }, e: { r: start, c: 3 } });
+      categoryColumns.forEach((column, index) => finalMerges.push({ s: { r: start, c: 4 + index * 4 }, e: { r: start, c: 7 + index * 4 } }));
+      finalMerges.push({ s: { r: start, c: width - 1 }, e: { r: start, c: width - 1 } });
+      finalCategoryRows.push({ start, header: start + 1, width });
+      finalRows.push(['№', 'Спортсмен', 'Субъект РФ', 'RR', ...categoryColumns.flatMap(() => ['Time', 'Pen', 'FS', 'Total']), 'Место']);
       const athletes = state.roster.filter((athlete) => categoryForAthlete(athlete)?.id === category.id).sort((a, b) => (finalProtocolPlace(category.id, a.id) ?? Infinity) - (finalProtocolPlace(category.id, b.id) ?? Infinity) || (finalProtocolBestKoTime(category.id, a.id) - finalProtocolBestKoTime(category.id, b.id)) || String(a.name || '').localeCompare(String(b.name || ''), 'ru'));
       if (!bracket) finalRows.push(['', 'Финальная сетка не сформирована']);
       athletes.forEach((athlete, index) => {
-        const values = categoryColumns.map((column) => { const match = bracket ? getMatch(bracket, column.matchId) : null; const stored = match ? finalProtocolStoredValue(category.id, match, column.raceIndex, athlete.id) : null; return stored ? finalProtocolValue(stored.value) : ''; });
+        const values = categoryColumns.flatMap((column) => {
+          const match = bracket ? getMatch(bracket, column.matchId) : null;
+          const stored = match ? finalProtocolStoredValue(category.id, match, column.raceIndex, athlete.id) : null;
+          return [publishableProtocolRaceTime(stored), stored?.penalties || '', stored?.falseStarts || '', stored ? finalProtocolValue(stored.value) : ''];
+        });
         finalRows.push([index + 1, athlete.name, athlete.region || athlete.city || '', athlete.rating || '', ...values, finalProtocolPlace(category.id, athlete.id) || '']);
       });
       finalRows.push([]);
     });
     const finalSheet = XLSX.utils.aoa_to_sheet(finalRows);
     finalSheet['!merges'] = finalMerges;
-    publishableProtocolSetup(finalSheet, 'landscape', Math.max(5, 5 + Math.max(0, ...categories.map((category) => finalProtocolMatches().filter((column) => column.categoryId === category.id).length))));
+    const finalWidth = Math.max(5, ...finalCategoryRows.map((item) => item.width));
+    publishableProtocolSetup(finalSheet, 'landscape', finalWidth);
+    publishableProtocolStyleRow(finalSheet, 0, finalWidth, '0D2224', 'FFFFFF', true);
+    publishableProtocolStyleRow(finalSheet, 1, finalWidth, 'D8E8E2', '0D2224', true);
+    finalCategoryRows.forEach(({ start, header, width }) => { publishableProtocolStyleRow(finalSheet, start, width, 'F2A65A', '0D2224', true); publishableProtocolStyleRow(finalSheet, header, width, 'CFE2F3', '0D2224', true); });
+    finalRows.forEach((row, rowIndex) => row.forEach((value, columnIndex) => { const cell = finalSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })]; if (['Total', 'Место'].includes(String(value))) publishableProtocolStyle(cell, 'D9EAD3', '0D2224', true); if (value === 'DQ') publishableProtocolStyle(cell, 'FADBD8', '9C1818', true); }));
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, qualificationSheet, 'Квалификация');
     XLSX.utils.book_append_sheet(workbook, finalSheet, 'Финалы');

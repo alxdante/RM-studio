@@ -1783,7 +1783,7 @@ function exportPublishableProtocolWorkbook() {
   ensureXlsx().then(() => {
     const categories = publishableProtocolCategories();
     const qualificationRows = [[state.eventName || 'СОРЕВНОВАНИЕ'], [`${state.eventDate || ''} · КВАЛИФИКАЦИОННЫЕ ЗАБЕГИ`], []];
-    const qualificationMerges = [];
+    const qualificationMerges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 12 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 12 } }];
     const qualificationCategoryRows = [];
     categories.forEach((category) => {
       const start = qualificationRows.length;
@@ -1810,7 +1810,8 @@ function exportPublishableProtocolWorkbook() {
     qualificationCategoryRows.forEach((row) => { publishableProtocolStyleRow(qualificationSheet, row, 13, 'F2A65A', '0D2224', true); publishableProtocolStyleRow(qualificationSheet, row + 1, 13, 'CFE2F3', '0D2224', true); });
     qualificationRows.forEach((row, rowIndex) => { row.forEach((value, columnIndex) => { if (['Total1', 'Total2', 'Лучшее'].includes(String(value))) publishableProtocolStyle(qualificationSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })], 'D9EAD3', '0D2224', true); if (value === 'DQ') publishableProtocolStyle(qualificationSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })], 'FADBD8', '9C1818', true); }); });
     publishableProtocolNoWrapRows(qualificationSheet, [{ row: 0, width: 13 }, { row: 1, width: 13 }, ...qualificationCategoryRows.flatMap((row) => [{ row, width: 13 }, { row: row + 1, width: 13 }])]);
-    publishableProtocolSetFontSize(qualificationSheet, Array.from({ length: qualificationRows.length - 2 }, (_, index) => index + 2), 13);
+    publishableProtocolSetFontSize(qualificationSheet, Array.from({ length: qualificationRows.length - 2 }, (_, index) => index + 2), 13, 12);
+    publishableProtocolSetFontSize(qualificationSheet, [{ row: 0, width: 13 }, { row: 1, width: 13 }, ...qualificationCategoryRows.flatMap((row) => [{ row, width: 13 }, { row: row + 1, width: 13 }])].map(({ row }) => row), 13, 11);
 
     const finalRows = [[state.eventName || 'СОРЕВНОВАНИЕ'], [`${state.eventDate || ''} · ФИНАЛЬНЫЕ ЗАЕЗДЫ`], []];
     const finalMerges = [];
@@ -1861,6 +1862,7 @@ function exportPublishableProtocolWorkbook() {
       });
       finalRows.push([]);
     });
+    finalMerges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: finalWidth - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: finalWidth - 1 } });
     const finalSheet = XLSX.utils.aoa_to_sheet(finalRows);
     finalSheet['!merges'] = finalMerges;
     publishableProtocolSetup(finalSheet, 'portrait', finalWidth);
@@ -1875,7 +1877,8 @@ function exportPublishableProtocolWorkbook() {
       if (value === 'DQ') publishableProtocolStyle(cell, 'FADBD8', '9C1818', true);
     }));
     publishableProtocolNoWrapRows(finalSheet, [{ row: 0, width: finalWidth }, { row: 1, width: finalWidth }, ...finalCategoryRows.map(({ start, width }) => ({ row: start, width })), ...finalMatchHeaderRows]);
-    publishableProtocolSetFontSize(finalSheet, Array.from({ length: finalRows.length - 2 }, (_, index) => index + 2), finalWidth);
+    publishableProtocolSetFontSize(finalSheet, Array.from({ length: finalRows.length - 2 }, (_, index) => index + 2), finalWidth, 12);
+    publishableProtocolSetFontSize(finalSheet, [0, 1, ...finalCategoryRows.map(({ start }) => start), ...finalMatchHeaderRows.map(({ row }) => row)], finalWidth, 11);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, qualificationSheet, 'Квалификация');
     XLSX.utils.book_append_sheet(workbook, finalSheet, 'Финалы');

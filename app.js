@@ -1460,7 +1460,7 @@ function parseRosterRows(rows) {
     const normalizedAliases = aliases.map(normalizeHeader).filter(Boolean);
     const exact = normalizedHeaders.find(([, header]) => normalizedAliases.includes(header));
     if (exact) return exact[0];
-    const partial = normalizedHeaders.find(([, header]) => normalizedAliases.some((alias) => header.includes(alias) || alias.includes(header)));
+    const partial = normalizedHeaders.find(([, header]) => normalizedAliases.some((alias) => alias.length >= 4 && header.includes(alias)));
     return partial?.[0];
   };
   const nameKey = find(['фио', 'фамилия имя', 'фамилия имя отчество', 'имя спортсмена', 'спортсмен', 'участник', 'name', 'full name', 'full_name', 'athlete', 'participant']);

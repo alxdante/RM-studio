@@ -1744,7 +1744,7 @@ function publishableProtocolStyleRow(sheet, row, width, fill, fontColor = '0D222
   }
 }
 function publishableProtocolSetup(sheet, orientation, width) {
-  sheet['!cols'] = Array.from({ length: width }, (_, index) => ({ wch: index === 1 ? 27 : index === 2 ? 20 : index === 3 ? 7 : index >= 4 ? 9 : 6 }));
+  sheet['!cols'] = width === 18 ? [{ wch: 23 }, { wch: 19 }, { wch: 5 }, { wch: 2 }, ...Array.from({ length: 12 }, (_, index) => ({ wch: [8, 5, 5, 8][index % 4] })), { wch: 8 }, { wch: 6 }] : Array.from({ length: width }, (_, index) => ({ wch: index === 1 ? 27 : index === 2 ? 20 : index === 3 ? 7 : index >= 4 ? 9 : 6 }));
   sheet['!pageSetup'] = { paperSize: 9, orientation, fitToWidth: 1, fitToHeight: 0, scale: 80 };
   sheet['!margins'] = { left: 0.25, right: 0.25, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 };
   sheet['!printOptions'] = { gridLines: false };
@@ -1789,43 +1789,64 @@ function exportPublishableProtocolWorkbook() {
     const finalRows = [[state.eventName || 'СОРЕВНОВАНИЕ'], [`${state.eventDate || ''} · ФИНАЛЬНЫЕ ЗАЕЗДЫ`], []];
     const finalMerges = [];
     const finalCategoryRows = [];
+    const finalWidth = 18;
     categories.forEach((category) => {
       const bracket = categoryState(category.id).bracket;
-      const categoryColumns = finalProtocolMatches().filter((column) => column.categoryId === category.id);
-      const width = 5 + categoryColumns.length * 4;
-      const start = finalRows.length;
-      finalRows.push([category.label, '', '', '', ...categoryColumns.flatMap((column) => [column.key, '', '', '']), 'Место']);
-      finalMerges.push({ s: { r: start, c: 0 }, e: { r: start, c: 3 } });
-      categoryColumns.forEach((column, index) => finalMerges.push({ s: { r: start, c: 4 + index * 4 }, e: { r: start, c: 7 + index * 4 } }));
-      finalMerges.push({ s: { r: start, c: width - 1 }, e: { r: start, c: width - 1 } });
-      finalCategoryRows.push({ start, header: start + 1, width });
-      finalRows.push(['№', 'Спортсмен', 'Субъект РФ', 'RR', ...categoryColumns.flatMap(() => ['Time', 'Pen', 'FS', 'Total']), 'Место']);
-      const athletes = state.roster.filter((athlete) => categoryForAthlete(athlete)?.id === category.id).sort((a, b) => (finalProtocolPlace(category.id, a.id) ?? Infinity) - (finalProtocolPlace(category.id, b.id) ?? Infinity) || (finalProtocolBestKoTime(category.id, a.id) - finalProtocolBestKoTime(category.id, b.id)) || String(a.name || '').localeCompare(String(b.name || ''), 'ru'));
+      const matches = bracket ? bracket.matches.slice().filter((match) => !(bracket.compactSize === 3 && match.id === 'small-final')) : [];
+      if (bracket) {
+        const smallIndex = matches.findIndex((match) => match.id === 'small-final');
+        if (smallIndex >= 0) { const [smallMatch] = matches.splice(smallIndex, 1); const finalIndex = matches.findIndex((match) => finalProtocolRoundLabel(bracket, match) === 'F'); matches.splice(finalIndex >= 0 ? finalIndex : matches.length, 0, smallMatch); }
+      }
+      const categoryStart = finalRows.length;
+      finalRows.push([`${state.eventName || 'ФРИСТАЙЛ'} — ${category.label}, финалы`, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '']);
+      finalMerges.push({ s: { r: categoryStart, c: 0 }, e: { r: categoryStart, c: finalWidth - 1 } });
+      finalCategoryRows.push({ start: categoryStart, width: finalWidth });
       if (!bracket) finalRows.push(['', 'Финальная сетка не сформирована']);
-      athletes.forEach((athlete, index) => {
-        const values = categoryColumns.flatMap((column) => {
-          const match = bracket ? getMatch(bracket, column.matchId) : null;
-          const stored = match ? finalProtocolStoredValue(category.id, match, column.raceIndex, athlete.id) : null;
-          return [publishableProtocolRaceTime(stored), stored?.penalties || '', stored?.falseStarts || '', stored ? finalProtocolValue(stored.value) : ''];
+      matches.forEach((match) => {
+        const matchStart = finalRows.length;
+        finalRows.push(['Спортсмен', '', '', '', 'Забег 1', '', '', '', 'Забег 2', '', '', '', 'Забег 3', '', '', '', 'Результат', '']);
+        finalMerges.push({ s: { r: matchStart, c: 0 }, e: { r: matchStart, c: 3 } });
+        [4, 8, 12].forEach((column) => finalMerges.push({ s: { r: matchStart, c: column }, e: { r: matchStart, c: column + 3 } }));
+        finalMerges.push({ s: { r: matchStart, c: 16 }, e: { r: matchStart, c: 17 } });
+        finalRows.push(['Фамилия Имя', 'Субъект РФ', 'RR', '', 'Time', 'Pen', 'FS', 'Total', 'Time', 'Pen', 'FS', 'Total', 'Time', 'Pen', 'FS', 'Total', 'Победы', 'Plc']);
+        [match.athlete1, match.athlete2].forEach((athleteId) => {
+          const athlete = athleteById(athleteId);
+          const values = [0, 1, 2].flatMap((raceIndex) => {
+            const stored = athleteId ? finalProtocolStoredValue(category.id, match, raceIndex, athleteId) : null;
+            return [publishableProtocolRaceTime(stored), stored?.penalties || '', stored?.falseStarts || '', stored ? finalProtocolValue(stored.value) : ''];
+          });
+          let wins = 0;
+          if (athleteId) [0, 1, 2].forEach((raceIndex) => {
+            const own = finalProtocolStoredValue(category.id, match, raceIndex, athleteId);
+            const opponentId = athleteId === match.athlete1 ? match.athlete2 : match.athlete1;
+            const opponent = opponentId ? finalProtocolStoredValue(category.id, match, raceIndex, opponentId) : null;
+            if (Number.isFinite(own?.value) && (opponent?.value === 'DQ' || (Number.isFinite(opponent?.value) && own.value < opponent.value))) wins += 1;
+          });
+          const place = athleteId && match.winnerId === athleteId ? 1 : athleteId && match.loserId === athleteId ? 2 : '';
+          finalRows.push([athlete?.name || '', athlete?.region || athlete?.city || '', athlete?.rating || '', '', ...values, wins || '', place]);
         });
-        finalRows.push([index + 1, athlete.name, athlete.region || athlete.city || '', athlete.rating || '', ...values, finalProtocolPlace(category.id, athlete.id) || '']);
+        finalRows.push([]);
       });
       finalRows.push([]);
     });
     const finalSheet = XLSX.utils.aoa_to_sheet(finalRows);
     finalSheet['!merges'] = finalMerges;
-    const finalWidth = Math.max(5, ...finalCategoryRows.map((item) => item.width));
-    publishableProtocolSetup(finalSheet, 'landscape', finalWidth);
+    publishableProtocolSetup(finalSheet, 'portrait', finalWidth);
     publishableProtocolStyleRow(finalSheet, 0, finalWidth, '0D2224', 'FFFFFF', true);
     publishableProtocolStyleRow(finalSheet, 1, finalWidth, 'D8E8E2', '0D2224', true);
-    finalCategoryRows.forEach(({ start, header, width }) => { publishableProtocolStyleRow(finalSheet, start, width, 'F2A65A', '0D2224', true); publishableProtocolStyleRow(finalSheet, header, width, 'CFE2F3', '0D2224', true); });
-    finalRows.forEach((row, rowIndex) => row.forEach((value, columnIndex) => { const cell = finalSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })]; if (['Total', 'Место'].includes(String(value))) publishableProtocolStyle(cell, 'D9EAD3', '0D2224', true); if (value === 'DQ') publishableProtocolStyle(cell, 'FADBD8', '9C1818', true); }));
+    finalCategoryRows.forEach(({ start, width }) => publishableProtocolStyleRow(finalSheet, start, width, 'F2A65A', '0D2224', true));
+    finalRows.forEach((row, rowIndex) => row.forEach((value, columnIndex) => {
+      const cell = finalSheet[XLSX.utils.encode_cell({ c: columnIndex, r: rowIndex })];
+      if (['Забег 1', 'Забег 2', 'Забег 3', 'Результат', 'Фамилия Имя', 'Субъект РФ', 'RR', 'Time', 'Pen', 'FS', 'Total', 'Победы', 'Plc'].includes(String(value))) publishableProtocolStyle(cell, '0D2A67', 'FFFFFF', true);
+      if (['Total', 'Победы', 'Plc'].includes(String(value))) publishableProtocolStyle(cell, 'D9EAD3', '0D2224', true);
+      if (value === 'DQ') publishableProtocolStyle(cell, 'FADBD8', '9C1818', true);
+    }));
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, qualificationSheet, 'Квалификация');
     XLSX.utils.book_append_sheet(workbook, finalSheet, 'Финалы');
     const eventPart = (state.eventName || 'соревнование').replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 40);
-    saveWorkbookFile(workbook, `${eventPart || 'соревнование'}_публикуемый_протокол.xlsx`);
-    showToast('Публикуемый протокол выгружен');
+    saveWorkbookFile(workbook, `${eventPart || 'соревнование'}_подробный_протокол.xlsx`);
+    showToast('Подробный протокол выгружен');
   }).catch(() => showToast('Не удалось загрузить библиотеку Excel'));
 }
 function closeProtocolExportModal() { $('#protocolExportModal').classList.add('hidden'); }

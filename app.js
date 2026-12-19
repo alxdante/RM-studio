@@ -121,6 +121,7 @@ function createInitialState() {
 }
 
 function normalizeRating(value) { const raw = String(value ?? '').trim().replace(/\s+/g, ''); if (!raw) return 0; const parsed = Number(raw.replace(',', '.')); return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0; }
+function normalizeAge(value) { const raw = String(value ?? '').trim().replace(',', '.'); if (!raw) return NaN; const numeric = Number(raw); if (Number.isFinite(numeric)) return Math.floor(numeric); const match = raw.match(/\d{1,3}/); const parsed = match ? Number(match[0]) : NaN; return Number.isFinite(parsed) ? parsed : NaN; }
 function normalizeRoster(roster) { return roster.map((athlete, index) => ({ ...athlete, id: athlete.id || `athlete-${Date.now()}-${index}`, age: Number(athlete.age), rating: normalizeRating(athlete.rating), gender: normalizeGenderKey(athlete.gender, athlete.age), birthDate: athlete.birthDate || `01.01.${new Date().getFullYear() - Number(athlete.age)}` })); }
 function migrateState(saved) {
   disabledCategoryIds = Array.isArray(saved?.disabledCategories) ? saved.disabledCategories : [];
@@ -1454,18 +1455,23 @@ function parseRosterRows(rows) {
   const ratingKey = find(['рейтинг', 'спортивный рейтинг', 'rating', 'rank', 'elo']);
   const genderKey = find(['пол', 'пол участника', 'мж', 'gender', 'sex']);
   const birthKey = find(['дата рождения', 'год рождения', 'день рождения', 'дата рожд', 'год рожд', 'датарожд', 'birth date', 'birth year', 'year of birth', 'birthdate', 'birthday', 'dob']);
+  const ageKey = find(['возраст', 'age', 'age years', 'years old']);
   const regionKey = find(['регион', 'субъект рф', 'субъект российской федерации', 'область', 'край', 'республика', 'region', 'oblast', 'area']);
   const cityKey = find(['город', 'населенный пункт', 'место проживания', 'city', 'town']);
   const clubKey = find(['клуб', 'команда', 'спортивная школа', 'club', 'team']);
   const errors = [];
   const ageGroupWarnings = [];
   if (!nameKey && !(surnameKey && firstNameKey)) errors.push('Не найдена колонка ФИО / Name или отдельные колонки Фамилия + Имя');
-  if (!birthKey) errors.push('Не найдена обязательная колонка Дата или год рождения / Birth date or birth year');
-  if ((!nameKey && !(surnameKey && firstNameKey)) || !birthKey) return { roster: [], errors };
+  if (!birthKey && !ageKey) errors.push('Не найдена обязательная колонка Дата рождения или Возраст / Birth date or Age');
+  if (!genderKey) errors.push('Не найдена обязательная колонка Пол / Gender');
+  if ((!nameKey && !(surnameKey && firstNameKey)) || (!birthKey && !ageKey) || !genderKey) return { roster: [], errors };
   const roster = rows.map((row, index) => {
     const rawBirthDate = birthKey ? row[birthKey] : '';
-    const birthDate = normalizeBirthDate(rawBirthDate);
-    const age = ageFromBirthDate(rawBirthDate || birthDate);
+    const normalizedBirthDate = normalizeBirthDate(rawBirthDate);
+    const birthAge = ageFromBirthDate(rawBirthDate || normalizedBirthDate);
+    const importedAge = ageKey ? normalizeAge(row[ageKey]) : NaN;
+    const age = Number.isFinite(birthAge) ? birthAge : importedAge;
+    const birthDate = Number.isFinite(birthAge) ? normalizedBirthDate : '';
     const rating = ratingKey ? normalizeRating(row[ratingKey]) : 0;
     const name = nameKey ? String(row[nameKey] ?? '').trim() : [row[surnameKey], row[firstNameKey], patronymicKey ? row[patronymicKey] : ''].map((value) => String(value ?? '').trim()).filter(Boolean).join(' ');
     if (!name || !Number.isFinite(age) || age < 1 || age > 120) {
@@ -1478,7 +1484,6 @@ function parseRosterRows(rows) {
     }
     return { id: `import-${Date.now()}-${index}`, name, age, rating, gender: normalizeGenderKey(genderKey ? row[genderKey] : '', age), birthDate, region: String(regionKey ? row[regionKey] ?? '' : cityKey ? row[cityKey] ?? '' : '').trim(), city: String(cityKey ? row[cityKey] ?? '' : '').trim(), club: String(clubKey ? row[clubKey] ?? '' : '').trim(), source: 'import' };
   }).filter(Boolean);
-  if (!genderKey) errors.push('Колонка пола не найдена: строки без пола попадут в мужскую/юношескую категорию');
   return { roster, errors, ageGroupWarnings };
 }
 function formatAgeGroupWarnings(warnings) { const grouped = new Map(); warnings.forEach(({ age, name }) => { if (!grouped.has(age)) grouped.set(age, []); grouped.get(age).push(name); }); const details = [...grouped.entries()].sort((a, b) => a[0] - b[0]).map(([age, names]) => { const shown = names.slice(0, 2).join(', '); const extra = names.length > 2 ? ` и ещё ${names.length - 2}` : ''; const countLabel = names.length === 1 ? 'участник' : names.length < 5 ? 'участника' : 'участников'; return `${age} лет — ${names.length} ${countLabel}${shown ? `: ${shown}${extra}` : ''}`; }); return details.length ? `Нет возрастных групп для ${details.join('; ')}. Сначала создайте подходящие группы и повторите импорт.` : ''; }

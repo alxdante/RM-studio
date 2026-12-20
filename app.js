@@ -1921,11 +1921,15 @@ function exportPublishableProtocolWorkbook() {
       const athletes = state.roster.filter((athlete) => categoryForAthlete(athlete)?.id === category.id).sort((a, b) => (bestTime(category.id, a.id) ?? Infinity) - (bestTime(category.id, b.id) ?? Infinity) || String(a.name || '').localeCompare(String(b.name || ''), 'ru'));
       athletes.forEach((athlete, index) => {
         const cat = categoryState(category.id);
-        const t1 = isQualificationDQ(category.id, athlete.id, 1) ? 'DQ' : (getTime(category.id, athlete.id, 1) ?? '');
-        const t2 = isQualificationDQ(category.id, athlete.id, 2) ? 'DQ' : (getTime(category.id, athlete.id, 2) ?? '');
+        const dq1 = isQualificationDQ(category.id, athlete.id, 1);
+        const dq2 = isQualificationDQ(category.id, athlete.id, 2);
         const p1 = getPenalty(category.id, athlete.id, 1) || '';
         const p2 = getPenalty(category.id, athlete.id, 2) || '';
-        qualificationRows.push([index + 1, athlete.name, athlete.region || athlete.city || '', athlete.rating || '', t1, p1, cat.falseStarts?.[1]?.[athlete.id] || '', t1, t2, p2, cat.falseStarts?.[2]?.[athlete.id] || '', t2, bestTime(category.id, athlete.id) ?? '']);
+        const total1 = dq1 ? 'DQ' : (getTime(category.id, athlete.id, 1) ?? '');
+        const total2 = dq2 ? 'DQ' : (getTime(category.id, athlete.id, 2) ?? '');
+        const raw1 = dq1 ? 'DQ' : (cat.rawAttempts?.[1]?.[athlete.id] ?? (Number.isFinite(getTime(category.id, athlete.id, 1)) ? Number((getTime(category.id, athlete.id, 1) - p1 * 0.2).toFixed(3)) : ''));
+        const raw2 = dq2 ? 'DQ' : (cat.rawAttempts?.[2]?.[athlete.id] ?? (Number.isFinite(getTime(category.id, athlete.id, 2)) ? Number((getTime(category.id, athlete.id, 2) - p2 * 0.2).toFixed(3)) : ''));
+        qualificationRows.push([index + 1, athlete.name, athlete.region || athlete.city || '', athlete.rating || '', raw1, p1, cat.falseStarts?.[1]?.[athlete.id] || '', total1, raw2, p2, cat.falseStarts?.[2]?.[athlete.id] || '', total2, bestTime(category.id, athlete.id) ?? '']);
       });
       qualificationRows.push([]);
     });

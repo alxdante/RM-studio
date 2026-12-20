@@ -1651,7 +1651,7 @@ function saveWorkbookFile(workbook, filename) {
   const file = new File([blob], filename, { type: mime });
   const canShareFile = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
   if (canShareFile) {
-    navigator.share({ files: [file], title: filename }).catch((error) => {
+    navigator.share({ files: [file] }).catch((error) => {
       if (error?.name !== 'AbortError') downloadWorkbookBlob(blob, filename);
     });
     return;

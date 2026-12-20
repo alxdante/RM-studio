@@ -124,6 +124,10 @@ button, input, select { font: inherit; } button { cursor: pointer; } button:disa
 .match-race-button { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-transform: uppercase; }
 .match-race-button:hover, .match-race-button.active { color: var(--orange); text-decoration: underline; }
 .match-race-head span:first-child { text-align: left; }
+.bracket-grid.compact-two-bracket,
+.bracket-grid.compact-three-bracket { width: max-content; min-width: 720px; }
+.bracket-grid.compact-two-bracket .bracket-column,
+.bracket-grid.compact-three-bracket .bracket-column { flex: 0 0 max-content; width: max-content; min-width: 354px; }
 .match-athlete { justify-content: initial; padding: 6px 8px; }
 .match-athlete strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .match-athlete input { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--paper); padding: 4px 2px; font: 10px "DM Mono", monospace; text-align: center; }

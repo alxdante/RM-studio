@@ -136,7 +136,6 @@ function migrateState(saved) {
   } else if (saved.groups) {
     AGE_GROUPS.forEach((age) => { const old = saved.groups[age.id]; if (!old) return; const target = categories[`${age.id}-boys`]; target.attempts = { 1: { ...(old.attempts?.[1] || {}) }, 2: { ...(old.attempts?.[2] || {}) } }; });
   }
-  Object.values(categories).forEach((category) => { category.dq ||= { 1: {}, 2: {} }; [1, 2].forEach((attempt) => { category.dq[attempt] ||= {}; Object.entries(category.penalties[attempt] || {}).forEach(([athleteId, value]) => { if (Number(value) >= 5) category.dq[attempt][athleteId] = true; }); }); });
   const savedLanes = Array.isArray(saved.lanes) && saved.lanes.length ? saved.lanes : base.lanes;
   const enabledAgeGroups = AGE_GROUPS.map((group) => group.id);
   const enabledCategories = CATEGORIES.map((category) => category.id);
@@ -553,7 +552,7 @@ function commitPendingManualInput(index) {
 function setLanePenalties(index, value) {
   if (!commitPendingManualInput(index)) return;
   const lane = state.lanes[index];
-  if (laneIsReviewOnly(lane)) return showToast('Review mode: completed RUN is read-only'); const parsed = Number(value); const numeric = Number.isFinite(parsed) ? Math.min(25, Math.max(0, Math.floor(parsed))) : 0; lane.penalties = numeric; lane.dq = numeric >= 5; recalculateLanePenalty(index);
+  if (laneIsReviewOnly(lane)) return showToast('Review mode: completed RUN is read-only'); const parsed = Number(value); const numeric = Number.isFinite(parsed) ? Math.min(25, Math.max(0, Math.floor(parsed))) : 0; lane.penalties = numeric; recalculateLanePenalty(index);
 }
 function setLaneDQ(index) {
   if (!commitPendingManualInput(index)) return;
@@ -913,7 +912,7 @@ function renderDisplayLanes() {
   host.innerHTML = state.lanes.slice(0, 2).map((lane, index) => {
     const athlete = athleteById(lane.athleteId);
     const timerError = Boolean(lane.error);
-    const penaltyValue = lane.penalties >= 5 ? lane.penalties : lane.dq ? 'DQ' : lane.penalties;
+    const penaltyValue = lane.dq ? 'DQ' : lane.penalties;
     return `<article class="display-lane-card"><div class="display-lane-head"><span>LANE ${index + 1}</span><span>${lane.running ? 'RUNNING' : lane.dq ? 'DQ' : 'READY'}</span></div><div class="display-athlete">${escapeHtml(athlete?.name || '—')}</div><div class="display-timer-row"><div class="lane-timer-block${timerError ? ' timer-error' : ''}"><strong class="lane-time">${displayTimerValue(lane, now)}</strong></div><div class="display-penalty"><span>ШТРАФЫ</span><strong>${penaltyValue}</strong></div></div></article>`;
   }).join('');
   fitTimerFonts();
@@ -1581,7 +1580,7 @@ function qualificationDqRestoreTime(entry) {
   const rawTime = Number(entry.rawTime);
   if (!Number.isFinite(rawTime) || rawTime <= 0) return null;
   const penalties = Number(entry.penalties || 0);
-  return Number((rawTime + (penalties >= 5 ? 0 : penalties * 0.2)).toFixed(3));
+  return Number((rawTime + penalties * 0.2).toFixed(3));
 }
 function editQualificationResults(entryIds, forceDqIds = [], forceClearDqIds = []) {
   const entries = entryIds.map((id) => id ? correctionEntryById(id) : null).filter(Boolean);
@@ -1589,8 +1588,8 @@ function editQualificationResults(entryIds, forceDqIds = [], forceClearDqIds = [
   if (entries.some((entry) => qualificationHasFinalBracket(entry.categoryId))) return showToast('Для категории уже создана финальная сетка.');
   for (const entry of entries) {
     const resultInput = $(`[data-correction-result="${entry.id}"]`); const penaltyInput = $(`[data-correction-penalty="${entry.id}"]`);
-    const penalties = Math.min(25, Math.max(0, Math.floor(Number(penaltyInput?.value || 0)))); const result = Number(resultInput?.value); const forceDq = forceDqIds.includes(entry.id); const forceClearDq = forceClearDqIds.includes(entry.id); const dq = forceDq || (!forceClearDq && penalties >= 5);
-    if (!dq && (!Number.isFinite(result) || result <= 0)) return showToast('Введите корректное время или штраф 5 для DQ');
+    const penalties = Math.min(25, Math.max(0, Math.floor(Number(penaltyInput?.value || 0)))); const result = Number(resultInput?.value); const forceDq = forceDqIds.includes(entry.id); const forceClearDq = forceClearDqIds.includes(entry.id); const dq = forceDq && !forceClearDq;
+    if (!dq && (!Number.isFinite(result) || result <= 0)) return showToast('Введите корректное время или нажмите DQ');
     if (dq && !entry.dq) { entry.preDqAdjustedTime = Number.isFinite(result) && result > 0 ? Number(result.toFixed(3)) : entry.adjustedTime; entry.preDqPenalties = penalties; entry.preDqRawTime = Number.isFinite(entry.rawTime) && entry.rawTime > 0 ? entry.rawTime : Number.isFinite(entry.preDqAdjustedTime) ? Number((entry.preDqAdjustedTime - penalties * 0.2).toFixed(3)) : null; }
     const adjustedTime = dq ? null : Number(result.toFixed(3)); const rawTime = dq ? (Number.isFinite(entry.preDqRawTime) && entry.preDqRawTime > 0 ? entry.preDqRawTime : null) : Number((adjustedTime - penalties * 0.2).toFixed(3)); const category = categoryState(entry.categoryId); category.attempts[entry.attempt][entry.athleteId] = dq ? 0 : adjustedTime; category.rawAttempts[entry.attempt][entry.athleteId] = rawTime; category.penalties[entry.attempt][entry.athleteId] = penalties; category.dq[entry.attempt][entry.athleteId] = dq;
     entry.adjustedTime = adjustedTime; entry.rawTime = rawTime; entry.penalties = penalties; entry.dq = dq; entry.updatedAt = Date.now();
@@ -1606,7 +1605,7 @@ function markQualificationDq(entryId) {
     if (!Number.isFinite(restoredTime) || restoredTime <= 0) return deleteQualificationResult(entryId);
     resultInput.value = restoredTime;
     const restoredPenalties = Number(entry.preDqPenalties ?? entry.penalties ?? 0);
-    penaltyInput.value = restoredPenalties >= 5 ? '0' : restoredPenalties;
+    penaltyInput.value = restoredPenalties;
     editQualificationResults([entryId], [], [entryId]);
   } else {
     entry.preDqAdjustedTime = entry.adjustedTime ?? '';
@@ -1903,7 +1902,7 @@ function publishableProtocolSetup(sheet, orientation, width) {
 function publishableProtocolRaceTime(stored) {
   if (!stored || stored.value === null || stored.value === undefined) return '';
   if (stored.value === 'DQ') return 'DQ';
-  return Number.isFinite(stored.value) && stored.penalties < 5 ? Number((stored.value - stored.penalties * 0.2).toFixed(3)) : stored.value;
+  return Number.isFinite(stored.value) ? Number((stored.value - stored.penalties * 0.2).toFixed(3)) : stored.value;
 }
 function exportPublishableProtocolWorkbook() {
   if (!state.roster.length) return showToast('В текущем списке нет спортсменов');

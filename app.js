@@ -1032,8 +1032,8 @@ function advanceFromCompletedFinalStage() {
 }
 
 function startAllLanes() {
-  if (!state.lanes.some((lane) => lane.athleteId && athleteById(lane.athleteId))) return showToast('Сначала добавьте спортсмена на дорожку');
   if (currentModeDisabled()) return showToast(`${modeDisabledLabel()} = true`);
+  if (!state.lanes.some((lane) => lane.athleteId && athleteById(lane.athleteId))) return showToast('Сначала добавьте спортсмена на дорожку');
   const finalRunAdvance = advanceFromCompletedFinalStage();
   if (finalRunAdvance === 'completed') return showToast('Выберите сначала следующий этап');
   if (bleState.voiceMode) {
